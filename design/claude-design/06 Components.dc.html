@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,slnt,wght@6..144,-10..0,300..700&amp;family=Google+Sans+Code:ital,wght@0,400;0,500;1,400&amp;family=Instrument+Serif:ital@1&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#CDCED2}a{color:#11131A;text-decoration:none}a:hover{color:#4A4D57}</style>
+</helmet>
+<div style="padding:64px;display:flex;flex-direction:column;gap:28px;background:#CDCED2;font-family:'Google Sans Flex',sans-serif;width:max-content;min-height:100vh">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;letter-spacing:0.08em;font-weight:500;color:#4A4D57">DELIVERABLE 7</div>
+<div style="font-size:22px;font-weight:400;color:#11131A">Every Obsidian component, source beside result · <span style="font-family:'Google Sans Code',monospace;font-size:18px">--type default --accent vermilion --font google</span></div>
+</div>
+<div style="display:flex;gap:40px;align-items:flex-start">
+
+<div data-page="c1" data-screen-label="Components 001" style="position:relative;flex:none;width:210mm;height:297mm;background:#F5EEDD;color:#11131A;font-family:'Google Sans Flex',sans-serif;font-weight:400;font-size:10.5pt;line-height:15pt;overflow:hidden">
+<div style="position:absolute;left:22mm;top:11mm;white-space:nowrap;font-size:9pt;line-height:12pt;color:#686C76">Components · text</div>
+<div data-body="1" style="position:absolute;left:22mm;right:22mm;top:24mm;bottom:22mm;display:flex;flex-direction:column">
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.5mm;padding-top:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">TITLE + PROPERTIES</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">---<br>date: 2026-11-02<br>subtitle: Every element…<br>---<br># Obsidian components</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Only date prints, 8.5 k3, 2 under the subtitle. Locator: the locator property, else the parent folder.</div></div>
+<div>
+<h1 style="margin:0;font-size:24pt;line-height:30pt;font-weight:400;letter-spacing:-0.01em">Obsidian components</h1>
+<div style="margin-top:1mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:15pt;line-height:19pt;color:#4A4D57">Every element mdpdf sets, beside the Markdown that produces it</div>
+<div style="margin-top:2mm;font-size:8.5pt;line-height:12pt;color:#686C76">2 November 2026</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">HEADINGS ## TO ######</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">## Main section<br>### Subsection<br>#### Label level<br>##### Fifth level<br>###### Sixth level</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Space above / below: 9 / 2.5, 6 / 1.5, 5 / 1.5, 4 / 1, 4 / 1. In lesson, ## moves to the cue column.</div></div>
+<div>
+<div style="font-size:16pt;line-height:21pt">Main section</div>
+<div style="margin-top:3mm;font-size:11pt;line-height:15pt;font-weight:500">Subsection</div>
+<div style="margin-top:3mm;font-size:8pt;line-height:11pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">LABEL LEVEL</div>
+<div style="margin-top:3mm;font-weight:500">Fifth level</div>
+<div style="margin-top:2mm;font-style:italic;color:#4A4D57">Sixth level</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">INLINE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">**strong** *em* ***both***<br>~~struck~~ ==marked==<br>`code` $S = n_&#123;max&#125;/\bar n$<br>[[Wikilink]] #tag<br>[guide](https://…) [^2]<br>%%comment%%</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Strong 600. Struck k3. Mark p11. Wikilinks plain. Tags mono acc-text. Links: 0.5 pt k4 underline, URL as footnote. Comments dropped.</div></div>
+<p style="margin:0;text-wrap:pretty">The slowest task read <strong style="font-weight:600">9.1 GB</strong> of shuffle data, <em>forty times</em> the median, while <strong style="font-weight:600"><em>nothing else</em></strong> on the node was busy. <span style="text-decoration:line-through;text-decoration-thickness:0.5pt;color:#686C76">Executor memory</span> was not the cause; <span style="background:#DAD4C5;padding:0 0.6mm">the partition was</span>. The fix touched <span style="font-family:'Google Sans Code',monospace;font-size:0.86em;background:#E4DDCE;padding:0 0.7mm">spark.sql.adaptive</span> only and took <span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:1.15em">S</span> = <span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:1.15em">n</span><sub style="font-family:'Instrument Serif',serif;font-style:italic;font-size:0.7em;line-height:0">max</sub> / <span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:1.15em">n̄</span> from 76 to 3. Background is in Adaptive Query Execution <span style="font-family:'Google Sans Code',monospace;font-size:0.86em;color:#B72119">#spark</span>, and every threshold is in the <span style="text-decoration:underline;text-decoration-thickness:0.5pt;text-decoration-color:#8B8E97;text-underline-offset:2pt">tuning guide</span><sup style="font-size:6.5pt;line-height:0;vertical-align:3pt">1</sup>, with defaults for 3.5.<sup style="font-size:6.5pt;line-height:0;vertical-align:3pt">2</sup></p>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">LISTS AND TASKS</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">- Shuffle read size<br>&#160;&#160;&#160;&#160;- per task<br>1. Measure the ratio<br>&#160;&#160;&#160;&#160;1. AQE skew join<br>- [x] Ratio measured<br>&#160;&#160;&#160;&#160;- [ ] AQE enabled</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Items 1.2 apart; nesting indents 5. Bullets – k3, then – k4. Numerals serif italic acc-text: 1 2 3, then a b c. Box 2.9; done is k0 with a paper tick, text k3.</div></div>
+<div style="display:flex;flex-direction:column">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.2mm">
+<div style="display:flex"><span style="flex:none;width:5mm;color:#686C76">–</span><span>Shuffle read size</span></div>
+<div style="display:flex;padding-left:5mm"><span style="flex:none;width:5mm;color:#8B8E97">–</span><span>per task, from the task table</span></div>
+<div style="display:flex;padding-left:5mm"><span style="flex:none;width:5mm;color:#8B8E97">–</span><span>per stage, from the summary</span></div>
+<div style="display:flex"><span style="flex:none;width:5mm;color:#686C76">–</span><span>Spill to disk</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:1.2mm">
+<div style="display:flex;align-items:baseline"><span style="flex:none;width:6mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;color:#B72119">1</span><span>Measure the ratio</span></div>
+<div style="display:flex;align-items:baseline"><span style="flex:none;width:6mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;color:#B72119">2</span><span>Try the cheapest fix</span></div>
+<div style="display:flex;align-items:baseline;padding-left:6mm"><span style="flex:none;width:5mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;color:#B72119">a</span><span>AQE skew join</span></div>
+<div style="display:flex;align-items:baseline;padding-left:6mm"><span style="flex:none;width:5mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;color:#B72119">b</span><span>broadcast</span></div>
+<div style="display:flex;align-items:baseline"><span style="flex:none;width:6mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;color:#B72119">3</span><span>Measure again</span></div>
+</div>
+</div>
+<div style="margin-top:3mm;display:flex;flex-direction:column;gap:1.4mm">
+<div style="display:flex;align-items:flex-start"><span style="flex:none;position:relative;width:2.9mm;height:2.9mm;margin:1.3mm 2.6mm 0 0;background:#11131A"><span style="position:absolute;left:0.95mm;top:0.35mm;width:0.75mm;height:1.5mm;border-right:1pt solid #F5EEDD;border-bottom:1pt solid #F5EEDD;transform:rotate(45deg)"></span></span><span style="color:#686C76">Ratio measured on a 1% sample</span></div>
+<div style="display:flex;align-items:flex-start"><span style="flex:none;box-sizing:border-box;width:2.9mm;height:2.9mm;margin:1.3mm 2.6mm 0 0;border:0.75pt solid #11131A"></span><span>Fix applied</span></div>
+<div style="display:flex;align-items:flex-start;padding-left:5mm"><span style="flex:none;box-sizing:border-box;width:2.9mm;height:2.9mm;margin:1.3mm 2.6mm 0 0;border:0.75pt solid #11131A"></span><span>AQE skew join enabled</span></div>
+</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">BLOCKQUOTE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; A stage is only as fast…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Rule 0.75 pt k4, inset 4.2, text k1. Each nesting level adds a rule, 3 apart.</div></div>
+<div style="border-left:0.75pt solid #8B8E97;padding-left:4.2mm;color:#2A2D36;text-wrap:pretty">A stage is only as fast as its slowest task. Every tuning guide says so, and every incident review finds it out again.</div>
+</div>
+
+<div style="margin-top:auto;padding-top:5mm">
+<div style="width:30mm;border-top:0.5pt solid #C2BCAF"></div>
+<div style="margin-top:2mm;display:flex;font-size:8pt;line-height:11.5pt;color:#4A4D57"><span style="flex:none;width:3.5mm">1</span><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt">spark.apache.org/docs/latest/sql-performance-tuning.html</span></div>
+<div style="margin-top:0.8mm;display:flex;font-size:8pt;line-height:11.5pt;color:#4A4D57"><span style="flex:none;width:3.5mm">2</span><span>Ordinary footnotes and link footnotes share one numbering.</span></div>
+</div>
+</div>
+<div style="position:absolute;left:22mm;right:22mm;bottom:10mm;display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-size:8pt;line-height:12pt;color:#686C76">mdpdf design review</div>
+<div style="display:flex;align-items:baseline;gap:3.5mm"><div style="font-size:7.5pt;line-height:12pt;font-weight:500;letter-spacing:0.1em;color:#686C76">ELLIS MARR · RV 2</div><div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;line-height:12pt;color:#B72119">001</div></div>
+</div>
+</div>
+
+<div data-page="c2" data-screen-label="Components 002" style="position:relative;flex:none;width:210mm;height:297mm;background:#F5EEDD;color:#11131A;font-family:'Google Sans Flex',sans-serif;font-weight:400;font-size:10.5pt;line-height:15pt;overflow:hidden">
+<div style="position:absolute;left:22mm;top:11mm;white-space:nowrap;font-size:9pt;line-height:12pt;color:#686C76">Components · blocks</div>
+<div data-body="1" style="position:absolute;left:22mm;right:22mm;top:24mm;bottom:22mm;display:flex;flex-direction:column">
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">NOTE EMBED</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">![[Spark shuffle basics#Exchange]]</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Set as body text under a 7 caps k3 label; rule 0.75 pt p21, inset 4.2. Embedded headings drop one level. Audio, video and PDF embeds print the file name only.</div></div>
+<div style="border-left:0.75pt solid #C2BCAF;padding-left:4.2mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#686C76">SPARK SHUFFLE BASICS › EXCHANGE</div>
+<p style="margin:1.5mm 0 0;text-wrap:pretty">An exchange is the boundary between two stages. Every row is hashed on the shuffle key and written to the partition that hash selects, so rows with the same key always meet on the same executor.</p>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CODE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">```python title="skew.py"<br>…<br>```</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Strip shows the title (left) and the language (right). No title: label only. Neither: no strip.</div></div>
+<div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;background:#DAD4C5;padding:1.5mm 4.5mm"><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;color:#2A2D36">skew.py</span><span style="font-size:6.5pt;line-height:10pt;font-weight:500;letter-spacing:0.08em;color:#686C76">PYTHON</span></div>
+<div style="background:#E4DDCE;padding:3.2mm 4.5mm;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:12.5pt">
+<div>def skew_ratio(sizes):</div>
+<div style="padding-left:4ch"><span style="color:#686C76;font-style:italic"># largest partition over the mean</span></div>
+<div style="padding-left:4ch">return max(sizes) / (sum(sizes) / len(sizes))</div>
+</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">LONG LINES, PAGE SPLITS</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Lines wrap at the panel edge. The continuation hangs 2 ch past the line’s indent, with ↪ in k4 in the gap. Blocks under 12 lines move whole; longer ones split and repeat the strip with “continued” in k3.</div></div>
+<div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;background:#DAD4C5;padding:1.5mm 4.5mm"><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;color:#2A2D36">skew_report.py <span style="font-family:'Google Sans Flex',sans-serif;color:#686C76">· continued</span></span><span style="font-size:6.5pt;line-height:10pt;font-weight:500;letter-spacing:0.08em;color:#686C76">PYSPARK</span></div>
+<div style="background:#E4DDCE;padding:3.2mm 4.5mm;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:12.5pt">
+<div style="padding-left:4ch">sizes = df.repartition(partitions, key).groupBy(</div>
+<div style="display:flex;padding-left:4ch"><span style="flex:none;width:2ch;color:#8B8E97">↪</span><span>F.spark_partition_id().alias(<span style="color:#4A4D57">"pid"</span>)).count()</span></div>
+<div style="padding-left:4ch">return sizes</div>
+</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">TABLE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">| Partition | Rows | Share |<br>| --- | ---: | ---: |</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Alignment from the delimiter row; tabular figures. Wide tables drop to 8 pt, then split by row with the header repeated.</div></div>
+<table style="border-collapse:collapse;width:100%">
+<thead><tr>
+<th style="text-align:left;padding:0 4mm 1.6mm 0;border-bottom:0.75pt solid #11131A;font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">PARTITION</th>
+<th style="text-align:right;padding:0 4mm 1.6mm 0;border-bottom:0.75pt solid #11131A;font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">ROWS</th>
+<th style="text-align:right;padding:0 4mm 1.6mm 0;border-bottom:0.75pt solid #11131A;font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">SHARE</th>
+<th style="text-align:right;padding:0 0 1.6mm 0;border-bottom:0.75pt solid #11131A;font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">SPILL</th>
+</tr></thead>
+<tbody>
+<tr><td style="padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-size:9.5pt;line-height:13pt"><strong style="font-weight:600">117</strong></td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">9,120,400</td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">38.0%</td><td style="text-align:right;padding:1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">9.1 GB</td></tr>
+<tr><td style="padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-size:9.5pt;line-height:13pt">116</td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">118,900</td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">0.5%</td><td style="text-align:right;padding:1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">0</td></tr>
+<tr><td style="padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-size:9.5pt;line-height:13pt">Median</td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">119,050</td><td style="text-align:right;padding:1.6mm 4mm 1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">0.5%</td><td style="text-align:right;padding:1.6mm 0;border-bottom:0.5pt solid #C2BCAF;font-family:'Google Sans Code',monospace;font-size:8.5pt;line-height:13pt">0</td></tr>
+</tbody>
+</table>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">DISPLAY MATH</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">$$S = \frac&#123;\max_i n_i&#125;&#123;\bar n&#125;$$</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Every display equation is numbered. Centred; number flush right, serif acc-text. Typst’s default math font.</div></div>
+<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center">
+<div></div>
+<div style="display:flex;align-items:center;gap:2.5mm;font-size:14pt">
+<span style="font-family:'Instrument Serif',serif;font-style:italic">S</span><span style="font-size:12pt">=</span>
+<span style="display:inline-flex;flex-direction:column;align-items:center">
+<span style="padding:0 1.2mm 0.6mm;line-height:16pt;white-space:nowrap"><span style="font-size:12pt">max</span><span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:9pt;position:relative;top:0.25em">i</span> <span style="font-family:'Instrument Serif',serif;font-style:italic">n</span><span style="font-family:'Instrument Serif',serif;font-style:italic;font-size:9pt;position:relative;top:0.25em">i</span></span>
+<span style="align-self:stretch;border-top:0.6pt solid #11131A"></span>
+<span style="padding-top:0.6mm;line-height:16pt;font-family:'Instrument Serif',serif;font-style:italic">n̄</span>
+</span>
+</div>
+<div style="justify-self:end;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;color:#B72119">(1)</div>
+</div>
+</div>
+
+
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">IMAGE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">![Task table in the Spark UI…|320](spark-ui.png)</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Width from |n at 96 px per inch, capped at the column. Every image is numbered; alt text is the caption. Images never split.</div></div>
+<figure style="margin:0">
+<div style="width:85mm;height:46mm;background:#DAD4C5;display:flex;align-items:center;justify-content:center;font-family:'Google Sans Code',monospace;font-size:7pt;color:#686C76">spark-ui.png · 320 px → 85 mm</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline">
+<span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 1</span>
+<span style="font-size:8.5pt;line-height:12pt;color:#686C76">Task table in the Spark UI, sorted by shuffle read size.</span>
+</figcaption>
+</figure>
+</div>
+
+</div>
+<div style="position:absolute;left:22mm;right:22mm;bottom:10mm;display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-size:8pt;line-height:12pt;color:#686C76">mdpdf design review</div>
+<div style="display:flex;align-items:baseline;gap:3.5mm"><div style="font-size:7.5pt;line-height:12pt;font-weight:500;letter-spacing:0.1em;color:#686C76">ELLIS MARR · RV 2</div><div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;line-height:12pt;color:#B72119">002</div></div>
+</div>
+</div>
+
+<div data-page="c3" data-screen-label="Components 003" style="position:relative;flex:none;width:210mm;height:297mm;background:#F5EEDD;color:#11131A;font-family:'Google Sans Flex',sans-serif;font-weight:400;font-size:10.5pt;line-height:15pt;overflow:hidden">
+<div style="position:absolute;left:22mm;top:11mm;white-space:nowrap;font-size:9pt;line-height:12pt;color:#686C76">Components · callouts</div>
+<div data-body="1" style="position:absolute;left:22mm;right:22mm;top:24mm;bottom:22mm;display:flex;flex-direction:column">
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · NEUTRAL</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!note]<br>&gt; AQE needs Spark 3.0…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">note, info, abstract (summary, tldr), todo, example, quote (cite). p7, 1.5 pt k3 rule, k2 label. In lesson, [!summary] becomes the summary row.</div></div>
+<div style="background:#E4DDCE;border-left:1.5pt solid #686C76;padding:3.2mm 4.5mm 3.5mm 4.2mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">NOTE</div>
+<div style="margin-top:1.5mm;font-size:10pt;line-height:14pt;text-wrap:pretty">AQE needs Spark 3.0 or later. Splitting skewed join partitions needs 3.2.</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · ACCENT</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!question] Is the key hot?<br>&gt; Group by the key…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">tip (hint, important), success (check, done), question (help, faq). p7, 1.5 pt acc rule, acc-text label. A title sets 10 / 14 at 500.</div></div>
+<div style="background:#E4DDCE;border-left:1.5pt solid #DB3C2F;padding:3.2mm 4.5mm 3.5mm 4.2mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">QUESTION</div>
+<div style="margin-top:1.5mm;font-size:10pt;line-height:14pt;font-weight:500">Is the key really hot?</div>
+<div style="margin-top:0.5mm;font-size:10pt;line-height:14pt;text-wrap:pretty">Group by the key and sort by count before you change any configuration.</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · WARNING</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!bug]<br>&gt; spark_partition_id()…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">warning (caution, attention), failure (fail, missing), bug. p11, 1.5 pt k0 rule, k1 label.</div></div>
+<div style="background:#DAD4C5;border-left:1.5pt solid #11131A;padding:3.2mm 4.5mm 3.5mm 4.2mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#2A2D36">BUG</div>
+<div style="margin-top:1.5mm;font-size:10pt;line-height:14pt;text-wrap:pretty"><span style="font-family:'Google Sans Code',monospace;font-size:0.86em">spark_partition_id()</span> reports the input partition if it runs before the repartition.</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · INVERTED</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!error]<br>&gt; Salting changes results…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">danger, error. k0 fill, paper text, p21 label. The only inverted blocks.</div></div>
+<div style="background:#11131A;color:#F5EEDD;padding:3.2mm 4.5mm 3.5mm 4.5mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#C2BCAF">ERROR</div>
+<div style="margin-top:1.5mm;font-size:10pt;line-height:14pt;text-wrap:pretty">Salting changes results for aggregates that can’t be combined, such as exact percentiles.</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · FOLDED</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!faq]- Why does AQE skip…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Folded (-) prints the title only, on the label’s line. Open (+) prints in full. The label shows the type as written.</div></div>
+<div style="background:#E4DDCE;border-left:1.5pt solid #DB3C2F;padding:3mm 4.5mm 3mm 4.2mm;display:flex;align-items:baseline;gap:3mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">FAQ</div>
+<div style="font-size:10pt;line-height:14pt;font-weight:500">Why does AQE skip broadcast joins?</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">CALLOUT · NESTED</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">&gt; [!example]<br>&gt; Run it on March…<br>&gt; &gt; [!info]<br>&gt; &gt; March has a sale…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">An inner panel steps one tone darker (p7 to p11) and keeps its own rule. Two levels at most; deeper ones flatten.</div></div>
+<div style="background:#E4DDCE;border-left:1.5pt solid #686C76;padding:3.2mm 4.5mm 3.5mm 4.2mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">EXAMPLE</div>
+<div style="margin-top:1.5mm;font-size:10pt;line-height:14pt;text-wrap:pretty">Run the report on March orders first; it’s the month with the worst skew.</div>
+<div style="margin-top:3mm;background:#DAD4C5;border-left:1.5pt solid #686C76;padding:2.8mm 4mm 3mm 3.8mm">
+<div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57">INFO</div>
+<div style="margin-top:1.3mm;font-size:10pt;line-height:14pt;text-wrap:pretty">March includes the spring sale, when one reseller places a third of all orders.</div>
+</div>
+</div>
+</div>
+
+
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">HORIZONTAL RULE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">---</div><div style="font-size:7pt;line-height:10pt;color:#686C76">24 wide, centred, 0.75 pt k4; 6 above and below.</div></div>
+<div style="display:flex;justify-content:center;padding:4mm 0"><div style="width:24mm;border-top:0.75pt solid #8B8E97"></div></div>
+</div>
+</div>
+<div style="position:absolute;left:22mm;right:22mm;bottom:10mm;display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-size:8pt;line-height:12pt;color:#686C76">mdpdf design review</div>
+<div style="display:flex;align-items:baseline;gap:3.5mm"><div style="font-size:7.5pt;line-height:12pt;font-weight:500;letter-spacing:0.1em;color:#686C76">ELLIS MARR · RV 2</div><div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;line-height:12pt;color:#B72119">003</div></div>
+</div>
+</div>
+
+<div data-page="c4" data-screen-label="Components 004" style="position:relative;flex:none;width:210mm;height:297mm;background:#F5EEDD;color:#11131A;font-family:'Google Sans Flex',sans-serif;font-weight:400;font-size:10.5pt;line-height:15pt;overflow:hidden">
+<div style="position:absolute;left:22mm;top:11mm;white-space:nowrap;font-size:9pt;line-height:12pt;color:#686C76">Components · diagrams</div>
+<div data-body="1" style="position:absolute;left:22mm;right:22mm;top:24mm;bottom:22mm;display:flex;flex-direction:column">
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · FLOWCHART</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">flowchart LR<br>&#160;&#160;A[orders] --&gt;|shuffle 1| B<br>&#160;&#160;B --&gt;|shuffle 2| C[totals]</div><div style="font-size:7pt;line-height:10pt;color:#686C76">All diagrams: text family at 8.5, nodes p7 with 0.75 pt k4, edges 0.75 pt k3, labels mono 6.5 k3. At most one accent element per diagram. Scaled to the column; never split.</div></div>
+<figure style="margin:0">
+<div style="display:flex;align-items:center;padding:2mm 0">
+<div style="flex:none;width:26mm;background:#E4DDCE;border:0.75pt solid #8B8E97;padding:2mm 0;text-align:center"><div style="font-size:8.5pt;line-height:11pt">orders</div><div style="font-size:7pt;line-height:9pt;color:#686C76">24 M rows</div></div>
+<div style="flex:1;display:flex;flex-direction:column;padding:0 1mm"><div style="font-family:'Google Sans Code',monospace;font-size:6.5pt;line-height:8pt;color:#686C76;text-align:center;margin-bottom:0.8mm">shuffle 1</div><div style="display:flex;align-items:center"><div style="flex:1;border-top:0.75pt solid #686C76"></div><div style="width:0;height:0;border-left:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div></div><div style="height:8pt;margin-top:0.8mm"></div></div>
+<div style="flex:none;width:26mm;background:#E4DDCE;border:0.75pt solid #8B8E97;padding:2mm 0;text-align:center"><div style="font-size:8.5pt;line-height:11pt">partial</div><div style="font-size:7pt;line-height:9pt;color:#686C76">≤ 16 per key</div></div>
+<div style="flex:1;display:flex;flex-direction:column;padding:0 1mm"><div style="font-family:'Google Sans Code',monospace;font-size:6.5pt;line-height:8pt;color:#686C76;text-align:center;margin-bottom:0.8mm">shuffle 2</div><div style="display:flex;align-items:center"><div style="flex:1;border-top:0.75pt solid #686C76"></div><div style="width:0;height:0;border-left:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div></div><div style="height:8pt;margin-top:0.8mm"></div></div>
+<div style="flex:none;width:26mm;background:#E4DDCE;border:0.75pt solid #DB3C2F;padding:2mm 0;text-align:center"><div style="font-size:8.5pt;line-height:11pt">totals</div><div style="font-size:7pt;line-height:9pt;color:#686C76">1 per key</div></div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 2</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">Two-pass aggregation with a salted key.</span></figcaption>
+</figure>
+</div>
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · SEQUENCE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">sequenceDiagram<br>&#160;&#160;Driver-&gt;&gt;Exec 1: launch 116<br>&#160;&#160;Driver-&gt;&gt;Exec 7: launch 117<br>&#160;&#160;Exec 1--&gt;&gt;Driver: done · 4 s<br>&#160;&#160;Note over Exec 7: spills 9.1 GB<br>&#160;&#160;Exec 7--&gt;&gt;Driver: done · 41 min</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Actors as nodes, not repeated at the foot. Lifelines 0.5 pt k4 dashed. Calls solid, replies dashed. Notes are the accent: cont fill, on-cont text.</div></div>
+<figure style="margin:0">
+<div style="position:relative;height:54mm;font-size:7.5pt;line-height:9pt">
+<div style="position:absolute;left:2mm;top:0;width:28mm;height:8mm;box-sizing:border-box;background:#E4DDCE;border:0.75pt solid #8B8E97;display:flex;align-items:center;justify-content:center;font-size:8.5pt">Driver</div>
+<div style="position:absolute;left:44mm;top:0;width:28mm;height:8mm;box-sizing:border-box;background:#E4DDCE;border:0.75pt solid #8B8E97;display:flex;align-items:center;justify-content:center;font-size:8.5pt">Exec 1</div>
+<div style="position:absolute;left:86mm;top:0;width:28mm;height:8mm;box-sizing:border-box;background:#E4DDCE;border:0.75pt solid #8B8E97;display:flex;align-items:center;justify-content:center;font-size:8.5pt">Exec 7</div>
+<div style="position:absolute;left:16mm;top:8mm;height:46mm;border-left:0.5pt dashed #8B8E97"></div>
+<div style="position:absolute;left:58mm;top:8mm;height:46mm;border-left:0.5pt dashed #8B8E97"></div>
+<div style="position:absolute;left:100mm;top:8mm;height:46mm;border-left:0.5pt dashed #8B8E97"></div>
+<div style="position:absolute;left:16mm;top:11mm;width:42mm;text-align:center;color:#2A2D36">launch task 116</div>
+<div style="position:absolute;left:16mm;top:15mm;width:40.2mm;border-top:0.75pt solid #686C76"></div>
+<div style="position:absolute;left:56.2mm;top:14.2mm;width:0;height:0;border-left:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div>
+<div style="position:absolute;left:16mm;top:20mm;width:84mm;text-align:center;color:#2A2D36">launch task 117</div>
+<div style="position:absolute;left:16mm;top:24mm;width:82.2mm;border-top:0.75pt solid #686C76"></div>
+<div style="position:absolute;left:98.2mm;top:23.2mm;width:0;height:0;border-left:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div>
+<div style="position:absolute;left:16mm;top:29mm;width:42mm;text-align:center;color:#2A2D36">done · 4 s</div>
+<div style="position:absolute;left:17.8mm;top:33mm;width:40.2mm;border-top:0.75pt dashed #686C76"></div>
+<div style="position:absolute;left:16mm;top:32.2mm;width:0;height:0;border-right:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div>
+<div style="position:absolute;left:85mm;top:37mm;width:30mm;height:6.5mm;background:#FFDED9;color:#540001;display:flex;align-items:center;justify-content:center">spills 9.1 GB</div>
+<div style="position:absolute;left:16mm;top:46mm;width:84mm;text-align:center;color:#2A2D36">done · 41 min</div>
+<div style="position:absolute;left:17.8mm;top:50mm;width:82.2mm;border-top:0.75pt dashed #686C76"></div>
+<div style="position:absolute;left:16mm;top:49.2mm;width:0;height:0;border-right:1.8mm solid #686C76;border-top:0.9mm solid transparent;border-bottom:0.9mm solid transparent"></div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 3</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">One stage, two executors: the skewed task reports back forty minutes late.</span></figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · CLASS</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">classDiagram<br>&#160;&#160;SkewReport *-- PartitionStats<br>&#160;&#160;class SkewReport &#123; … &#125;</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Name compartment p11 at 500; members mono 7. Dividers 0.75 pt k4. Relation markers k3.</div></div>
+<figure style="margin:0">
+<div style="display:flex;align-items:center;font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt">
+<div style="flex:none;width:42mm;border:0.75pt solid #8B8E97;background:#E4DDCE">
+<div style="background:#DAD4C5;border-bottom:0.75pt solid #8B8E97;padding:1.5mm 0;text-align:center;font-family:'Google Sans Flex',sans-serif;font-size:8.5pt;line-height:11pt;font-weight:500">SkewReport</div>
+<div style="padding:1.2mm 2.5mm;border-bottom:0.75pt solid #8B8E97">+df: DataFrame<br>+key: str</div>
+<div style="padding:1.2mm 2.5mm">+ratio() float<br>+hot_keys(n) list</div>
+</div>
+<div style="flex:1;position:relative;height:10mm">
+<div style="position:absolute;left:0;top:4.2mm;width:2.2mm;height:2.2mm;background:#686C76;transform:rotate(45deg) translate(-0.4mm,-0.4mm)"></div>
+<div style="position:absolute;left:2mm;right:0;top:5mm;border-top:0.75pt solid #686C76"></div>
+<div style="position:absolute;left:0;right:0;top:0;text-align:center;font-family:'Google Sans Flex',sans-serif;font-size:7pt;line-height:9pt;color:#2A2D36">measures</div>
+<div style="position:absolute;left:4mm;top:6mm;color:#686C76">1</div>
+<div style="position:absolute;right:1.5mm;top:6mm;color:#686C76">*</div>
+</div>
+<div style="flex:none;width:42mm;border:0.75pt solid #8B8E97;background:#E4DDCE">
+<div style="background:#DAD4C5;border-bottom:0.75pt solid #8B8E97;padding:1.5mm 0;text-align:center;font-family:'Google Sans Flex',sans-serif;font-size:8.5pt;line-height:11pt;font-weight:500">PartitionStats</div>
+<div style="padding:1.2mm 2.5mm;border-bottom:0.75pt solid #8B8E97">+pid: int<br>+rows: int<br>+spill_bytes: int</div>
+<div style="padding:1.2mm 2.5mm">+share() float</div>
+</div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 4</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">The report owns one stats record per partition.</span></figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · GANTT</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">gantt<br>&#160;&#160;section Fix<br>&#160;&#160;Enable AQE :done, 5d…<br>&#160;&#160;Broadcast :active, …<br>&#160;&#160;Salt orders :crit, …</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Bars 3.2 tall: done p21, open k4, active cont with acc outline, crit acc. Sections band p7 / paper. Grid 0.5 pt p21; axis mono 6.5 k3.</div></div>
+<figure style="margin:0">
+<div style="display:grid;grid-template-columns:15mm 27mm minmax(0,1fr);font-size:7.5pt;line-height:5.5mm">
+<div style="grid-column:1 / 4;display:grid;grid-template-columns:15mm 27mm minmax(0,1fr);background:#E4DDCE">
+<div style="font-size:6.5pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57;padding-left:1.5mm">DIAGNOSE</div>
+<div style="display:flex;flex-direction:column"><span>Measure skew</span><span>Read task table</span></div>
+<div style="position:relative;border-left:0.5pt solid #C2BCAF"><div style="position:absolute;left:0;width:12.5%;top:1.15mm;height:3.2mm;background:#C2BCAF"></div><div style="position:absolute;left:0;width:25%;top:6.65mm;height:3.2mm;background:#C2BCAF"></div><div style="position:absolute;left:25%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:50%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:75%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div></div>
+</div>
+<div style="grid-column:1 / 4;display:grid;grid-template-columns:15mm 27mm minmax(0,1fr)">
+<div style="font-size:6.5pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57;padding-left:1.5mm">FIX</div>
+<div style="display:flex;flex-direction:column"><span>Enable AQE</span><span>Broadcast</span><span>Salt orders</span></div>
+<div style="position:relative;border-left:0.5pt solid #C2BCAF"><div style="position:absolute;left:25%;width:12.5%;top:1.15mm;height:3.2mm;background:#C2BCAF"></div><div style="position:absolute;left:37.5%;width:25%;top:6.65mm;height:3.2mm;box-sizing:border-box;background:#FFDED9;border:0.75pt solid #DB3C2F"></div><div style="position:absolute;left:50%;width:37.5%;top:12.15mm;height:3.2mm;background:#DB3C2F"></div><div style="position:absolute;left:25%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:50%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:75%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div></div>
+</div>
+<div style="grid-column:1 / 4;display:grid;grid-template-columns:15mm 27mm minmax(0,1fr);background:#E4DDCE">
+<div style="font-size:6.5pt;font-weight:500;letter-spacing:0.08em;color:#4A4D57;padding-left:1.5mm">VERIFY</div>
+<div><span>Compare totals</span></div>
+<div style="position:relative;border-left:0.5pt solid #C2BCAF"><div style="position:absolute;left:62.5%;width:37.5%;top:1.15mm;height:3.2mm;background:#8B8E97"></div><div style="position:absolute;left:25%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:50%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div><div style="position:absolute;left:75%;top:0;bottom:0;border-left:0.5pt solid #C2BCAF"></div></div>
+</div>
+<div></div><div></div>
+<div style="display:flex;justify-content:space-between;font-family:'Google Sans Code',monospace;font-size:6.5pt;line-height:9pt;color:#686C76;padding-top:1mm"><span>3 Mar</span><span>5 Mar</span><span>7 Mar</span><span>9 Mar</span><span>11 Mar</span></div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 5</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">Fix plan for the March job; salting is on the critical path.</span></figcaption>
+</figure>
+</div>
+
+</div>
+<div style="position:absolute;left:22mm;right:22mm;bottom:10mm;display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-size:8pt;line-height:12pt;color:#686C76">mdpdf design review</div>
+<div style="display:flex;align-items:baseline;gap:3.5mm"><div style="font-size:7.5pt;line-height:12pt;font-weight:500;letter-spacing:0.1em;color:#686C76">ELLIS MARR · RV 2</div><div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;line-height:12pt;color:#B72119">004</div></div>
+</div>
+</div>
+
+<div data-page="c5" data-screen-label="Components 005" style="position:relative;flex:none;width:210mm;height:297mm;background:#F5EEDD;color:#11131A;font-family:'Google Sans Flex',sans-serif;font-weight:400;font-size:10.5pt;line-height:15pt;overflow:hidden">
+<div style="position:absolute;left:22mm;top:11mm;white-space:nowrap;font-size:9pt;line-height:12pt;color:#686C76">Components · diagrams</div>
+<div data-body="1" style="position:absolute;left:22mm;right:22mm;top:24mm;bottom:22mm;display:flex;flex-direction:column">
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · PIE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">pie<br>&#160;&#160;"Spill to disk" : 45<br>&#160;&#160;"Shuffle read" : 30<br>&#160;&#160;…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Largest slice acc, then k2, k4, p21, k1; 1 pt paper between slices. Legend at the right; values mono.</div></div>
+<figure style="margin:0">
+<div style="display:flex;align-items:center;gap:10mm">
+<div style="flex:none;width:34mm;height:34mm;border-radius:50%;background:conic-gradient(#DB3C2F 0 45%,#4A4D57 0 75%,#8B8E97 0 92%,#C2BCAF 0)"></div>
+<div style="display:grid;grid-template-columns:3mm 30mm 10mm;column-gap:2mm;row-gap:1.4mm;align-items:center;font-size:8.5pt;line-height:12pt">
+<span style="width:2.6mm;height:2.6mm;background:#DB3C2F"></span><span>Spill to disk</span><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;text-align:right">45%</span>
+<span style="width:2.6mm;height:2.6mm;background:#4A4D57"></span><span>Shuffle read</span><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;text-align:right">30%</span>
+<span style="width:2.6mm;height:2.6mm;background:#8B8E97"></span><span>Compute</span><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;text-align:right">17%</span>
+<span style="width:2.6mm;height:2.6mm;background:#C2BCAF"></span><span>Garbage collection</span><span style="font-family:'Google Sans Code',monospace;font-size:7.5pt;text-align:right">8%</span>
+</div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 6</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">Where task 117’s forty-one minutes went.</span></figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · TIMELINE</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">timeline<br>&#160;&#160;09:00 : Job starts<br>&#160;&#160;09:04 : 199 of 200 done<br>&#160;&#160;…</div><div style="font-size:7pt;line-height:10pt;color:#686C76">No period boxes: one 0.75 pt k3 axis, 2 mm k3 dots, the key event in acc. Periods mono 7.5 at 500; events 7.5 k2 below.</div></div>
+<figure style="margin:0">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:3mm">
+<div style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;font-weight:500">09:00</div><div style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;font-weight:500">09:04</div><div style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;font-weight:500;color:#B72119">09:45</div><div style="font-family:'Google Sans Code',monospace;font-size:7.5pt;line-height:10pt;font-weight:500">10:30</div>
+<div style="grid-column:1 / 5;position:relative;height:4mm;margin:1mm 0">
+<div style="position:absolute;left:0;right:0;top:2mm;border-top:0.75pt solid #686C76"></div>
+<div style="position:absolute;left:0;top:1mm;width:2mm;height:2mm;border-radius:50%;background:#686C76"></div>
+<div style="position:absolute;left:calc(25% + 0.75mm);top:1mm;width:2mm;height:2mm;border-radius:50%;background:#686C76"></div>
+<div style="position:absolute;left:calc(50% + 1.5mm);top:1mm;width:2mm;height:2mm;border-radius:50%;background:#DB3C2F"></div>
+<div style="position:absolute;left:calc(75% + 2.25mm);top:1mm;width:2mm;height:2mm;border-radius:50%;background:#686C76"></div>
+</div>
+<div style="font-size:7.5pt;line-height:10.5pt;color:#4A4D57">Job starts on 200 partitions</div><div style="font-size:7.5pt;line-height:10.5pt;color:#4A4D57">199 of 200 tasks done</div><div style="font-size:7.5pt;line-height:10.5pt;color:#4A4D57">Task 117 finishes after spilling 9.1 GB</div><div style="font-size:7.5pt;line-height:10.5pt;color:#4A4D57">Re-run with AQE: 6 minutes</div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 7</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">The incident on 4 March.</span></figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · MINDMAP</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">mindmap<br>&#160;&#160;root[Partition skew]<br>&#160;&#160;&#160;&#160;Symptoms<br>&#160;&#160;&#160;&#160;&#160;&#160;one slow task<br>&#160;&#160;&#160;&#160;Fixes …</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Square nodes only. Root p11 with an acc outline; branches p7 with k4; leaves as plain 7.5 k2 text. Connectors 0.75 pt k3, right-angled.</div></div>
+<figure style="margin:0">
+<div style="display:grid;grid-template-columns:36mm 7mm 28mm 7mm 36mm;height:42mm;font-size:8pt;line-height:10.5pt">
+<div style="display:flex;flex-direction:column;justify-content:space-around">
+<div style="display:flex;align-items:center;gap:1.5mm;justify-content:flex-end"><div style="font-size:7pt;line-height:9.5pt;color:#4A4D57;text-align:right">one slow task<br>spill on one node</div><div style="background:#E4DDCE;border:0.75pt solid #8B8E97;padding:1.5mm 2mm;font-weight:500">Symptoms</div></div>
+<div style="display:flex;align-items:center;gap:1.5mm;justify-content:flex-end"><div style="font-size:7pt;line-height:9.5pt;color:#4A4D57;text-align:right">max over mean<br>task table</div><div style="background:#E4DDCE;border:0.75pt solid #8B8E97;padding:1.5mm 2mm;font-weight:500">Measure</div></div>
+</div>
+<div style="position:relative"><div style="position:absolute;left:0;right:50%;top:25%;bottom:25%;border:0.75pt solid #686C76;border-left:none"></div><div style="position:absolute;left:50%;right:0;top:50%;border-top:0.75pt solid #686C76"></div></div>
+<div style="display:flex;align-items:center"><div style="width:100%;background:#DAD4C5;border:0.75pt solid #DB3C2F;padding:2.5mm 0;text-align:center;font-size:9pt;line-height:12pt;font-weight:500">Partition skew</div></div>
+<div style="position:relative"><div style="position:absolute;left:0;right:50%;top:50%;border-top:0.75pt solid #686C76"></div><div style="position:absolute;left:50%;right:0;top:25%;bottom:25%;border:0.75pt solid #686C76;border-right:none"></div></div>
+<div style="display:flex;flex-direction:column;justify-content:space-around">
+<div style="display:flex;align-items:center;gap:1.5mm"><div style="background:#E4DDCE;border:0.75pt solid #8B8E97;padding:1.5mm 2mm;font-weight:500">Fixes</div><div style="font-size:7pt;line-height:9.5pt;color:#4A4D57">AQE, broadcast<br>salting</div></div>
+<div style="display:flex;align-items:center;gap:1.5mm"><div style="background:#E4DDCE;border:0.75pt solid #8B8E97;padding:1.5mm 2mm;font-weight:500">Checks</div><div style="font-size:7pt;line-height:9.5pt;color:#4A4D57">totals match<br>max under 3×</div></div>
+</div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 8</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">The note at a glance.</span></figcaption>
+</figure>
+</div>
+
+<div style="display:grid;grid-template-columns:44mm minmax(0,1fr);column-gap:6mm;margin-top:3.5mm;padding-top:3.5mm;border-top:0.5pt solid #C2BCAF">
+<div style="display:flex;flex-direction:column;gap:1.5mm"><div style="font-size:7pt;line-height:9pt;font-weight:500;letter-spacing:0.08em;color:#B72119">MERMAID · GIT GRAPH</div><div style="font-family:'Google Sans Code',monospace;font-size:7pt;line-height:10pt;color:#2A2D36">gitGraph<br>&#160;&#160;commit<br>&#160;&#160;branch fix/aqe<br>&#160;&#160;commit<br>&#160;&#160;checkout main<br>&#160;&#160;merge fix/aqe</div><div style="font-size:7pt;line-height:10pt;color:#686C76">Lanes 8 apart, 1 pt: main k1, then acc, k4, k2. Commits 2.6 dots; merges as rings. Branch names mono 7; ids mono 6.5 k3.</div></div>
+<figure style="margin:0">
+<div style="display:grid;grid-template-columns:18mm minmax(0,1fr);font-family:'Google Sans Code',monospace;font-size:7pt">
+<div style="display:flex;flex-direction:column;padding-top:1.6mm;gap:8mm;line-height:3mm"><span>main</span><span style="color:#B72119">fix/aqe</span><span style="color:#686C76">fix/salt</span></div>
+<div style="position:relative;height:28mm">
+<div style="position:absolute;left:1.3mm;right:0;top:3mm;border-top:1pt solid #2A2D36"></div>
+<div style="position:absolute;left:18mm;top:3mm;height:8mm;border-left:1pt solid #DB3C2F"></div>
+<div style="position:absolute;left:18mm;width:32mm;top:11mm;border-top:1pt solid #DB3C2F"></div>
+<div style="position:absolute;left:50mm;top:3mm;height:8mm;border-left:1pt solid #DB3C2F"></div>
+<div style="position:absolute;left:56mm;top:3mm;height:16mm;border-left:1pt solid #8B8E97"></div>
+<div style="position:absolute;left:56mm;width:28mm;top:19mm;border-top:1pt solid #8B8E97"></div>
+<div style="position:absolute;left:84mm;top:3mm;height:16mm;border-left:1pt solid #8B8E97"></div>
+<div style="position:absolute;left:0;top:1.7mm;width:2.6mm;height:2.6mm;border-radius:50%;background:#2A2D36"></div>
+<div style="position:absolute;left:16.7mm;top:1.7mm;width:2.6mm;height:2.6mm;border-radius:50%;background:#2A2D36"></div>
+<div style="position:absolute;left:28.7mm;top:9.7mm;width:2.6mm;height:2.6mm;border-radius:50%;background:#DB3C2F"></div>
+<div style="position:absolute;left:40.7mm;top:9.7mm;width:2.6mm;height:2.6mm;border-radius:50%;background:#DB3C2F"></div>
+<div style="position:absolute;left:48.7mm;top:1.7mm;width:2.6mm;height:2.6mm;box-sizing:border-box;border-radius:50%;background:#F5EEDD;border:1pt solid #2A2D36"></div>
+<div style="position:absolute;left:66.7mm;top:17.7mm;width:2.6mm;height:2.6mm;border-radius:50%;background:#8B8E97"></div>
+<div style="position:absolute;left:82.7mm;top:1.7mm;width:2.6mm;height:2.6mm;box-sizing:border-box;border-radius:50%;background:#F5EEDD;border:1pt solid #2A2D36"></div>
+<div style="position:absolute;left:-1mm;top:22.5mm;font-size:6.5pt;color:#686C76">a1f3</div>
+<div style="position:absolute;left:15.5mm;top:22.5mm;font-size:6.5pt;color:#686C76">c27e</div>
+<div style="position:absolute;left:47.5mm;top:22.5mm;font-size:6.5pt;color:#686C76">e90b</div>
+<div style="position:absolute;left:81.5mm;top:22.5mm;font-size:6.5pt;color:#686C76">f412</div>
+</div>
+</div>
+<figcaption style="margin-top:2.5mm;display:flex;align-items:baseline"><span style="flex:none;width:12mm;font-family:'Instrument Serif',serif;font-style:italic;font-size:11pt;line-height:12pt;color:#B72119">Fig. 9</span><span style="font-size:8.5pt;line-height:12pt;color:#686C76">Both fixes landed as separate branches, AQE first.</span></figcaption>
+</figure>
+</div>
+
+</div>
+<div style="position:absolute;left:22mm;right:22mm;bottom:10mm;display:flex;justify-content:space-between;align-items:baseline">
+<div style="font-size:8pt;line-height:12pt;color:#686C76">mdpdf design review</div>
+<div style="display:flex;align-items:baseline;gap:3.5mm"><div style="font-size:7.5pt;line-height:12pt;font-weight:500;letter-spacing:0.1em;color:#686C76">ELLIS MARR · RV 2</div><div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:12pt;line-height:12pt;color:#B72119">005</div></div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,655 @@
+// mdpdf template. A generated document calls `make(theme)` and destructures the
+// returned functions; every value comes from the theme, which src/theme.ts
+// resolves from tokens/tokens.json. Nothing here hard-codes a colour or size.
+//
+// Two page styles share these functions: `default` (one column, an Obsidian note)
+// and `lesson` (Cornell: headings and margin notes in a cue column beside the body).
+#import "@preview/mitex:0.2.6": mimath, mi
+
+#let make(th) = {
+  let c = th.c
+  let t = th.t
+  let s = th.s
+  let k = th.comp
+  let L = th.lesson
+  let lesson = th.type == "lesson"
+  let cue-left = th.cueSide == "left"
+  let asc = th.f.ascender
+  let desc = th.f.descender
+  let body = t.body
+
+  // ---------------------------------------------------------------- type helpers
+
+  // Line box is the font's ascender + descender; the rest of the pitch is leading.
+  let lead(r) = r.leading - (asc + desc) * r.size
+  let hl(r) = lead(r) / 2
+  // A CSS-style gap between two line boxes: the margin plus both half-leadings.
+  let gap(m, a: body, b: body) = m + hl(a) + hl(b)
+
+  let style(r, it) = text(
+    font: th.f.at(r.font),
+    size: r.size,
+    weight: r.weight,
+    tracking: r.tracking,
+    fill: r.fill,
+    style: if r.italic { "italic" } else { "normal" },
+    if r.caps { upper(it) } else { it },
+  )
+  // Block-level text in a role, with the role's own leading.
+  let para(r, it) = {
+    set par(leading: lead(r), spacing: gap(s.paragraph, a: r, b: r))
+    style(r, it)
+  }
+  // Parts stacked with exact gaps: `(gap, content)` pairs (or bare content for no
+  // gap). Paragraph spacing collapses to the larger of two neighbours, so a gap
+  // smaller than a paragraph's needs its own row. Grid rows still break across pages.
+  let vstack(..parts) = grid(columns: (100%,), ..parts.pos().filter(p => p != none).map(p => {
+    if type(p) == array { block(inset: (top: p.at(0)), above: 0pt, below: 0pt, width: 100%, p.at(1)) } else { p }
+  }))
+  // Sets the first line's top edge as if it were body text, so a marker or cue in
+  // another size shares the body's first baseline when both are top-aligned.
+  let on-body-line(r, it) = {
+    set text(top-edge: asc * body.size, bottom-edge: -desc * r.size)
+    set par(leading: r.leading - asc * body.size - desc * r.size)
+    it
+  }
+  // A fixed-width inline label sitting on the text baseline (an inline box rests
+  // on its bottom edge, so the bottom edge must be the baseline).
+  let ibox(w, it) = box(width: w, text(bottom-edge: "baseline", it))
+  // A line box exactly `r.leading` tall, centred like CSS line-height, for display
+  // type whose glyph box is taller than its leading (the 32/26 section numeral).
+  let css-line(r, it) = text(top-edge: hl(r) + asc * r.size, bottom-edge: -(hl(r) + desc * r.size), it)
+  let pad3(n) = if n < 10 { "00" + str(n) } else if n < 100 { "0" + str(n) } else { str(n) }
+
+  // Keep what follows together: an invisible unbreakable block of height `h` moves
+  // to the next page when it doesn't fit, then steps back. Layout-only, so it
+  // always converges (a position query plus pagebreak oscillates). `above` is the
+  // spacing the kept element wants; the element itself then sets above: 0pt.
+  let need(h, above: 0pt) = {
+    block(height: h, width: 100%, breakable: false, above: above, below: 0pt)
+    v(-h)
+  }
+
+  // Code backgrounds come from the surrounding block: a stack, so a nested callout
+  // restores its parent's colour when it ends.
+  let code-fill = state("mdpdf-code-fill", (c.p7,))
+  let push-fill(f) = code-fill.update(a => a + (f,))
+  let pop-fill() = code-fill.update(a => a.slice(0, -1))
+
+  // Keep a block whole: reserve its measured height (capped at a page) so it moves
+  // to the next page instead of splitting. Only a block taller than a page splits.
+  let page-body = th.page.height - th.page.top - th.page.side - 1pt
+  let keep-whole(above: 0pt, width: th.page.bodyWidth, it) = context {
+    let h = measure(block(width: width, it)).height
+    need(calc.min(h, page-body), above: above)
+    it
+  }
+
+  // Layout tests compile with `--input mdpdf-debug=1` and query these positions.
+  let debug = sys.inputs.at("mdpdf-debug", default: none) != none
+  let mark(kind, id: none) = if debug {
+    context [#metadata((kind: kind, id: id, page: here().page(), y: here().position().y / 1pt))<mdpdf-pos>]
+  }
+
+  // Row and cue-end markers let the running head see whether a cue runs on.
+  let row-mark(id) = [#metadata((mdpdf: "row", id: id))]
+  let cue-end(id) = [#metadata((mdpdf: "cue-end", id: id))]
+  // The section name the running head shows, without the heading's footnotes.
+  let run-mark(body) = [#metadata((mdpdf: "run", body: body))]
+
+  // ---------------------------------------------------------------- page
+
+  // The section name, in the cue column, on a page that continues a section. It
+  // stays off when a row starts at the top, or when the previous row's cue runs on
+  // onto this page (that cue already fills the spot).
+  let running-head() = context {
+    let pg = here().page()
+    if not lesson or pg == 1 { return }
+    let marks = query(metadata).filter(m => type(m.value) == dictionary and "mdpdf" in m.value)
+    let rows = marks.filter(m => m.value.mdpdf == "row")
+    if rows.any(m => m.location().page() == pg and m.location().position().y < th.page.top + L.runHeadZone) { return }
+    let before = rows.filter(m => m.location().page() < pg)
+    if before.len() == 0 { return }
+    let last = before.last().value.id
+    let ends = marks.filter(m => m.value.mdpdf == "cue-end" and m.value.id == last)
+    if ends.len() > 0 and ends.first().location().page() >= pg { return }
+    let prev = marks.filter(m => m.value.mdpdf == "run" and m.location().page() < pg)
+    if prev.len() == 0 { return }
+    let x = if cue-left { th.page.side } else { th.page.width - th.page.side - L.cue }
+    let dy = th.page.top + asc * (body.size - t.runHead.size)
+    place(top + left, dx: x, dy: dy, box(width: L.cue, align(if cue-left { right } else { left }, style(t.runHead, prev.last().value.body))))
+  }
+
+  let mdpdf(doc, locator: none, series: none, author: none) = {
+    set page(
+      width: th.page.width,
+      height: th.page.height,
+      fill: c.paper,
+      margin: (top: th.page.top, bottom: th.page.side, x: th.page.side),
+      background: context {
+        if locator != none {
+          place(top + left, dx: th.page.side, dy: th.page.headerTop, style(t.header, locator))
+        }
+        let n = counter(page).get().first()
+        place(bottom + left, dx: th.page.side, dy: -th.page.footerBottom, box(width: th.page.textWidth, {
+          if series != none { style(t.footerSeries, series) }
+          h(1fr)
+          if author != none { style(t.footerAuthor, author); h(th.page.footerGap) }
+          style(t.folio, pad3(n))
+        }))
+        running-head()
+      },
+    )
+    set text(
+      font: th.f.text,
+      size: body.size,
+      fill: c.k0,
+      lang: th.lang,
+      hyphenate: false,
+      top-edge: "ascender",
+      bottom-edge: "descender",
+      number-type: "lining",
+    )
+    set par(leading: lead(body), spacing: gap(s.paragraph), justify: false, linebreaks: "optimized")
+    set block(spacing: gap(s.paragraph))
+    set strong(delta: th.strongWeight - 400)
+    show emph: it => if th.emphasisWeight != none { text(weight: th.emphasisWeight, it.body) } else { text(style: "italic", it.body) }
+    show regex("[\u{0900}-\u{097F}]+"): set text(size: th.devanagariScale)
+    set math.equation(numbering: n => style(t.eqNumber, [(#n)]), number-align: right + horizon)
+    show math.equation.where(block: true): set text(size: t.mathDisplay.size)
+    show math.equation.where(block: false): set text(size: k.inlineMathScale)
+    set footnote(numbering: "1")
+    set footnote.entry(
+      separator: line(length: k.footnoteRuleWidth, stroke: k.footnoteRule + c.p21),
+      clearance: k.footnoteClearance,
+      gap: gap(k.footnoteApart, a: t.footnote, b: t.footnote),
+      indent: 0pt,
+    )
+    // The number column grows for two- and three-digit notes.
+    show footnote.entry: it => context {
+      let n = str(counter(footnote).at(it.note.location()).first())
+      let w = calc.max(k.footnoteNumberColumn, measure(style(t.footnote, n)).width + k.footnoteNumberGap)
+      style(t.footnote, par(leading: lead(t.footnote), hanging-indent: w, ibox(w, n) + it.note.body))
+    }
+
+    // Headings: default layout sets them in the column; lesson sets them in the cue.
+    show heading: it => {
+      let r = (t.h2, t.h2, t.h2, t.h3, t.h4, t.h5, t.h6).at(calc.min(it.level, 6))
+      if lesson and it.level <= 3 {
+        let r = if it.level == 2 { t.h2Cue } else { t.h3 }
+        return on-body-line(r, style(r, it.body))
+      }
+      let sp = (s.h2, s.h2, s.h2, s.h3, s.h4, s.h5, s.h6).at(calc.min(it.level, 6))
+      block(above: 0pt, below: gap(sp.at(1), a: r), sticky: true, para(r, it.body))
+    }
+    doc
+  }
+
+  let title-block(title, subtitle: none, date: none) = {
+    let last = if date != none { t.date } else if subtitle != none { t.subtitle } else { t.title }
+    block(below: gap(s.paragraph, a: last), width: 100%, vstack(
+      para(t.title, title),
+      if subtitle != none { (gap(s.subtitleAbove, a: t.title, b: t.subtitle), para(t.subtitle, subtitle)) },
+      if date != none { (gap(s.dateAbove, a: if subtitle != none { t.subtitle } else { t.title }, b: t.date), para(t.date, date)) },
+    ))
+  }
+
+  // ---------------------------------------------------------------- headings
+
+  // `rule`: a `---` written just before the heading. It travels with the heading
+  // and is dropped when the heading starts a page, where it would separate nothing.
+  let sec-heading(level, num: none, keep: true, rule: false, it) = {
+    let r = (t.h2, t.h2, t.h2, t.h3, t.h4, t.h5, t.h6).at(calc.min(level, 6))
+    let sp = (s.h2, s.h2, s.h2, s.h3, s.h4, s.h5, s.h6).at(calc.min(level, 6))
+    let above = gap(sp.at(0), b: r)
+    if rule {
+      let after = calc.max(gap(s.hrAround), above)
+      if keep { need(k.keepWithNext + s.hrStroke + after, above: gap(s.hrAround)) } else { v(gap(s.hrAround), weak: true) }
+      // The check reads only this point's own position, which the rule can't move.
+      context if here().position().y > th.page.top + 1pt {
+        block(above: 0pt, below: 0pt, width: 100%, align(center, line(length: s.hrWidth, stroke: s.hrStroke + c.k4)))
+        v(after)
+      }
+    } else if keep { need(k.keepWithNext, above: above) } else { v(above, weak: true) }
+    mark("heading")
+    let b = if num == none {
+      it
+    } else if level == 2 {
+      style(t.h2Numeral, num) + h(s.h2NumeralGap) + it
+    } else {
+      ibox(s.numeralColumn, style(t.h3Numeral, num)) + it
+    }
+    heading(level: level, b)
+  }
+
+  // Content under a numbered `### 4. Step` hangs at the numeral column.
+  let step-body(it) = block(inset: (left: s.numeralColumn), breakable: true, above: 0pt, below: 0pt, width: 100%, it)
+
+  // ---------------------------------------------------------------- lists
+
+  let marker(r, it) = on-body-line(r, style(r, it))
+  let list-block(above, items, apart) = block(above: gap(above), below: gap(s.paragraph), stack(spacing: gap(apart), ..items))
+
+  let bullet-list(depth: 0, items) = list-block(s.listAbove, items.map(it => grid(
+    columns: (s.bulletColumn, 1fr),
+    text(fill: if depth == 0 { c.k3 } else { c.k4 }, top-edge: asc * body.size, th.glyphs.bullet),
+    it,
+  )), s.listItem)
+
+  let num-list(depth: 0, start: 1, items) = list-block(s.listAbove, items.enumerate().map(((i, it)) => grid(
+    columns: (s.numeralColumn, 1fr),
+    marker(t.listNumeral, if depth == 0 { str(start + i) } else { numbering("a", start + i) }),
+    it,
+  )), s.listItem)
+
+  let task-list(depth: 0, items) = list-block(s.listAbove, items.map(it => {
+    let sq = if it.done == true {
+      let p = k.taskTickPath.map(((x, y)) => (x * k.taskBox, y * k.taskBox))
+      box(width: k.taskBox, height: k.taskBox, fill: c.k0, place(curve(
+        stroke: (paint: c.paper, thickness: k.taskTick, cap: "butt", join: "miter"),
+        curve.move(p.at(0)),
+        ..p.slice(1).map(curve.line),
+      )))
+    } else if it.done == false {
+      box(width: k.taskBox, height: k.taskBox, stroke: k.taskStroke + c.k0)
+    }
+    // A plain item in a task list keeps its bullet.
+    let mark = if it.done == none {
+      text(fill: if depth == 0 { c.k3 } else { c.k4 }, top-edge: asc * body.size, th.glyphs.bullet)
+    } else {
+      text(top-edge: asc * body.size, box(baseline: k.taskLift * k.taskBox - desc * body.size + k.taskDrop, sq))
+    }
+    grid(
+      columns: (k.taskBox + k.taskGap, 1fr),
+      mark,
+      if it.done == true { text(fill: c.k3, it.body) } else { it.body },
+    )
+  }), k.taskApart)
+
+  // ---------------------------------------------------------------- inline
+
+  // Captions, cues, answers and the summary set inline code without a background.
+  let icode(src) = context {
+    let f = code-fill.get().last()
+    let t = text(font: th.f.mono, size: k.inlineCodeScale, src)
+    if f == none { t } else { highlight(fill: f, extent: k.inlineCodePadX, top-edge: "ascender", bottom-edge: "descender", t) }
+  }
+  let imath(src) = mi(src)
+  let marked(it) = highlight(fill: c.p11, extent: k.markPadX, top-edge: "ascender", bottom-edge: "descender", it)
+  let struck(it) = text(fill: c.k3, strike(it))
+  let tag(name) = text(font: th.f.mono, size: k.inlineCodeScale, fill: c.accText, "#" + name)
+  let url-text(u) = text(font: th.f.mono, size: k.inlineCodeScale, u)
+  let link-note(url, it) = {
+    link(url, underline(stroke: k.linkUnderline + c.k4, offset: k.linkOffset, evade: true, it))
+    footnote(text(font: th.f.mono, size: k.footnoteUrlSize, url.replace(regex("^https?://"), "").replace(regex("/$"), "")))
+  }
+  // The first reference to a footnote carries a label; later ones point back at it.
+  let note(key, it) = [#footnote(it)#label(key)]
+  let note-again(key) = footnote(label(key))
+  // A label or a line ending in a colon stays on the page with the block it introduces.
+  let lead-in(it) = block(sticky: true, breakable: false, { mark("lead-in"); it })
+  // Between two footnote markers, so 1 and 2 don't read as 12.
+  let note-sep() = super(",")
+  let inline-image(data) = box(height: k.inlineImageHeight, image(data))
+  let missing-ref(target) = text(fill: c.k3, size: t.caption.size, th.glyphs.missing + target)
+  let file-ref(name) = text(fill: c.k3, size: t.caption.size, name)
+
+  // ---------------------------------------------------------------- blocks
+
+  let callout(look, label, title: none, folded: false, depth: 0, it) = {
+    let lk = th.looks.at(look)
+    let fill = if depth == 0 { lk.fill } else { lk.nestedFill }
+    let rule = lk.rule
+    let lab = lk.label
+    let ink = lk.ink
+    // Inline code steps one tone off the callout's own fill; `none` sets it plain.
+    let inner = if lk.code == none { none } else if lk.code == fill { c.p21 } else { lk.code }
+    let r = (..t.callout, fill: ink)
+    let rt = (..t.calloutTitle, fill: ink)
+    let label-text = style((..t.label, fill: lab), label)
+    let ins = k.calloutInset
+    let b = block(
+      width: 100%,
+      fill: fill,
+      stroke: (left: k.calloutRule + rule),
+      inset: (top: ins.at(0), right: ins.at(1), bottom: ins.at(2), left: ins.at(3)),
+      above: 0pt,
+      below: gap(s.block, a: r),
+      {
+        set text(fill: ink, size: r.size)
+        set par(leading: lead(r), spacing: gap(s.paragraph, a: r, b: r))
+        set block(spacing: gap(s.paragraph, a: r, b: r))
+        push-fill(inner)
+        if folded {
+          para(r, label-text + h(k.calloutFoldGap) + style(rt, if title != none { title } else { label }))
+        } else if title != none {
+          vstack(para(t.label, label-text), (gap(k.calloutLabelGap, a: t.label, b: rt), para(rt, title)), (gap(k.calloutTitleGap, a: rt, b: r), it))
+        } else {
+          vstack(para(t.label, label-text), (gap(k.calloutLabelGap, a: t.label, b: r), it))
+        }
+        pop-fill()
+      },
+    )
+    keep-whole(above: gap(s.block, b: r), b)
+  }
+
+  let code-block(id, src, lang: none, label: none, title: none, cont: ()) = context {
+    let n = src.split("\n").len()
+    let ins = k.codePanelInset
+    let panel-fill = code-fill.get().last()
+    if panel-fill == none { panel-fill = c.p7 }
+    let strip(more) = if title != none or label != none or more != none {
+      block(width: 100%, fill: if panel-fill == c.p7 { c.p11 } else { c.p21 }, inset: (x: k.codeStripInset.at(1), y: k.codeStripInset.at(0)), above: 0pt, below: 0pt, {
+        set par(leading: 0pt)
+        if title != none { style(t.codeTitle, title) }
+        if more != none { style((..t.codeTitle, font: "text", fill: c.k3), more) }
+        h(1fr)
+        if label != none { style(t.codeLang, label) }
+      })
+    }
+    let panel = block(width: 100%, fill: panel-fill, inset: (x: ins.at(1), y: ins.at(0)), above: 0pt, below: 0pt, {
+      set par(leading: lead(t.code), justify: false)
+      set text(top-edge: "ascender", bottom-edge: "descender")
+      show raw: set text(font: th.f.mono, size: t.code.size)
+      show raw.line: it => {
+        let m = cont.find(p => p.at(0) == it.number)
+        if m != none {
+          box(width: 0pt, place(bottom + left, dx: m.at(1) * th.f.monoAdvance * t.code.size, text(font: th.f.text, fill: c.k4, bottom-edge: "baseline", th.glyphs.continuation)))
+        }
+        it
+      }
+      raw(src, lang: lang, block: true, theme: "code.tmTheme")
+    })
+    let key = "mdpdf-code-" + str(id)
+    if n < k.codeWholeBelow {
+      block(breakable: false, above: gap(s.block), below: gap(s.block), strip(none) + panel)
+    } else {
+      block(above: gap(s.block), below: gap(s.block), {
+        [#metadata(key)]
+        table(
+          columns: 1fr,
+          inset: 0pt,
+          stroke: none,
+          table.header(context {
+            let start = locate(metadata.where(value: key)).page()
+            strip(if here().page() > start { if title != none { " · " + th.labels.continued } else { th.labels.continued } })
+          }),
+          panel,
+        )
+      })
+    }
+  }
+
+  // Column widths follow a browser's auto table layout: each column gets at least
+  // its longest word (min) and grows toward its one-line width (max). `mins` and
+  // `maxs` are in pt at normal size; narrow tables scale them down.
+  let md-table(aligns, mins, maxs, rows) = {
+    let n = aligns.len()
+    let narrow = n >= k.tableNarrowFrom
+    let r = if narrow { (..t.tableText, size: k.tableNarrowSize) } else { t.tableText }
+    let scale = r.size / t.tableText.size
+    let al = aligns.map(a => (left: left, right: right, center: center).at(a))
+    // A short table moves whole rather than leave a row or two on another page.
+    let whole = rows.len() - 1 < k.tableWholeBelow
+    let b = block(above: if whole { 0pt } else { gap(s.block, b: r) }, below: gap(s.block, a: r), width: 100%, layout(sz => {
+      set par(leading: lead(r), spacing: gap(k.tableParagraphGap, a: r, b: r))
+      set text(size: r.size, number-width: "tabular")
+      let room = sz.width - (n - 1) * k.tableColumnGap
+      let lo = mins.map(m => m * scale * 1pt)
+      let hi = maxs.zip(lo).map(((m, l)) => calc.max(m * scale * 1pt, l))
+      let sum-lo = lo.sum()
+      let sum-hi = hi.sum()
+      let widths = if sum-hi == 0pt {
+        // Every cell is empty: share the room equally.
+        hi.map(_ => room / n)
+      } else if sum-hi <= room {
+        hi.map(h => h + (room - sum-hi) * (h / sum-hi))
+      } else if sum-lo >= room {
+        lo.map(l => l * (room / sum-lo))
+      } else {
+        lo.zip(hi).map(((l, h)) => l + (room - sum-lo) * ((h - l) / (sum-hi - sum-lo)))
+      }
+      let tbl(rs) = table(
+        columns: widths.enumerate().map(((i, w)) => w + if i < n - 1 { k.tableColumnGap } else { 0pt }),
+        align: (x, y) => al.at(x) + top,
+        inset: (x, y) => (
+          top: if y == 0 { 0pt } else { k.tableCellY + hl(r) },
+          bottom: k.tableCellY + hl(r),
+          left: 0pt,
+          right: if x < n - 1 { k.tableColumnGap } else { 0pt },
+        ),
+        stroke: (x, y) => (bottom: if y == 0 { k.tableHeadRule + c.k0 } else { k.tableRowRule + c.p21 }),
+        table.header(..rows.at(0).map(h => style(t.label, h))),
+        ..rs.slice(1).flatten(),
+      )
+      // A long table starts only where its header and first rows fit, so it never
+      // leaves the header and a single row at the foot of a page.
+      if not whole { need(measure(tbl(rows.slice(0, calc.min(rows.len(), k.tableKeepRows + 1)))).height) }
+      mark("table")
+      tbl(rows)
+      mark("table-end")
+    }))
+    if whole { keep-whole(above: gap(s.block, b: r), b) } else { b }
+  }
+  let cell-data(it) = text(font: th.f.mono, size: t.tableData.size, it)
+
+  let caption(n, it) = block(above: gap(s.captionAbove, b: t.caption), below: 0pt, par(
+    hanging-indent: k.figureLabelColumn,
+    leading: lead(t.caption),
+    ibox(k.figureLabelColumn, style(t.figLabel, [#th.labels.figure #n])) + push-fill(none) + style(t.caption, if it != none { it } else { [] }) + pop-fill(),
+  ))
+  let figure-block(n, cap, img) = block(above: gap(s.figureAbove), below: gap(s.block), breakable: false, width: 100%, {
+    img
+    caption(n, cap)
+  })
+  // Width from `|n` px (capped at the column) or the column; never taller than the
+  // page can hold with its caption.
+  let max-figure-height = th.page.height - th.page.top - th.page.side - k.captionLinesReserved * t.caption.leading - s.figureAbove
+  let figure-image(n, data, width-px: none, caption: none) = figure-block(n, caption, layout(sz => {
+    // Raster images arrive with their pixel width (96 px per inch, capped at the
+    // column); only SVG comes without one and is measured, also at 96 dpi.
+    let w = if width-px == none { calc.min(measure(image(data)).width, sz.width) } else { calc.min(width-px / k.pxPerInch * 1in, sz.width) }
+    let h = measure(image(data, width: w)).height
+    if h > max-figure-height { image(data, height: max-figure-height) } else { image(data, width: w) }
+  }))
+  // Typst source can't hold raw bytes, so a PDF diagram arrives as base64.
+  let b64-decode(s) = {
+    let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    let index = (:)
+    for (i, ch) in alphabet.clusters().enumerate() { index.insert(ch, i) }
+    let cs = s.clusters()
+    let out = ()
+    for i in range(0, cs.len(), step: 4) {
+      let v = cs.slice(i, i + 4).map(ch => index.at(ch, default: 0))
+      let n = v.at(0).bit-lshift(18).bit-or(v.at(1).bit-lshift(12)).bit-or(v.at(2).bit-lshift(6)).bit-or(v.at(3))
+      out.push(n.bit-rshift(16).bit-and(255))
+      if cs.at(i + 2) != "=" { out.push(n.bit-rshift(8).bit-and(255)) }
+      if cs.at(i + 3) != "=" { out.push(n.bit-and(255)) }
+    }
+    bytes(out)
+  }
+  // Mermaid diagrams: SVG text, or (for scripts Typst's SVG text can't shape) a
+  // one-page PDF that Chrome drew, as base64.
+  let figure-diagram(n, data, caption: none, format: "svg") = figure-block(n, caption, layout(sz => {
+    let b = if format == "pdf" { b64-decode(data) } else { bytes(data) }
+    let w = measure(image(b, format: format)).width
+    // Whole points: a fractional size makes Typst's PNG export drop a pixel row.
+    let w2 = calc.floor(calc.min(w, sz.width) / 1pt) * 1pt
+    let h = measure(image(b, format: format, width: w2)).height
+    if h > max-figure-height { image(b, format: format, height: calc.floor(max-figure-height / 1pt) * 1pt) } else { image(b, format: format, width: w2) }
+  }))
+
+  let display-math(src) = block(above: gap(s.block), below: gap(s.block), width: 100%, mimath(src, block: true))
+
+  let quote-block(it) = block(
+    stroke: (left: k.quoteRule + c.k4),
+    inset: (left: k.quoteInset),
+    above: gap(s.block),
+    below: gap(s.block),
+    text(fill: c.k1, it),
+  )
+
+  // A rule that lands at the top of a page separates nothing, so it is drawn
+  // invisible there. Same size either way, so the check can't move the layout.
+  let hrule() = block(above: gap(s.hrAround), below: gap(s.hrAround), width: 100%, context {
+    let r = align(center, line(length: s.hrWidth, stroke: s.hrStroke + c.k4))
+    if here().position().y < th.page.top + s.hrAround { hide(r) } else { r }
+  })
+
+  let note-embed(label, it) = block(
+    stroke: (left: k.embedRule + c.p21),
+    inset: (left: k.embedInset),
+    above: gap(s.block),
+    below: gap(s.block),
+    width: 100%,
+    vstack(para(t.label, style((..t.label, fill: c.k3), label)), (gap(k.embedLabelGap, a: t.label), it)),
+  )
+
+  // A `:::margin` note outside the lesson layout: set as a quiet aside.
+  let margin-note(it) = block(above: gap(s.block, b: t.cue), below: gap(s.block, a: t.cue), para(t.cue, it))
+
+  // ---------------------------------------------------------------- lesson
+
+  // Greedy breaking in the narrow cue: Typst's optimized breaking evens the rag by
+  // leaving one short word on a first line ("Adding / counters is…").
+  let cue-cell(it) = align(if cue-left { right } else { left }, { set par(linebreaks: "simple"); it })
+  let row-grid(cue, main) = block(above: 0pt, below: 0pt, width: 100%, grid(
+    columns: if cue-left { (L.cue, 1fr) } else { (1fr, L.cue) },
+    column-gutter: L.gutter,
+    ..if cue-left { (cue, main) } else { (main, cue) },
+  ))
+  let cue-note(it) = {
+    set par(leading: lead(t.cue), spacing: gap(s.paragraph, a: t.cue, b: t.cue))
+    show strong: it => text(weight: t.cueTerm.weight, fill: t.cueTerm.fill, it.body) + linebreak()
+    push-fill(none)
+    style(t.cue, it)
+    pop-fill()
+  }
+
+  // The row reserves its whole cue (capped at a page), so a cue never splits away
+  // from the text it sits beside.
+  let lesson-row(id: 0, section: none, section-num: none, run: none, level: 2, num: none, head: none, cues: (), rule: false, it) = {
+    let cue = cue-cell({
+      if section != none {
+        if section-num != none { block(above: 0pt, below: s.numeralBelow, css-line(t.numeral, style(t.numeral, section-num))) }
+        heading(level: 2, section)
+        v(L.cueGap)
+      }
+      if num != none and level == 2 {
+        block(above: 0pt, below: s.numeralBelow, css-line(t.numeral, style(t.numeral, num)))
+      }
+      if head != none {
+        let h = if num != none and level == 3 { style(t.h3Numeral, num) + h(s.h3NumeralGap) + head } else { head }
+        heading(level: level, h)
+      }
+      if cues.len() > 0 {
+        if head != none or num != none { v(L.cueGap) }
+        stack(spacing: L.cueStack, ..cues.map(cue-note))
+      }
+      cue-end(id)
+      mark("cue-end", id: id)
+    })
+    context {
+      let h = calc.min(calc.max(measure(block(width: L.cue, cue)).height, k.keepWithNext), page-body)
+      if rule {
+        need(h + L.sectionBelow, above: L.sectionAbove)
+        row-mark(id)
+        if run != none { run-mark(run) }
+        mark("row", id: id)
+        block(above: 0pt, below: 0pt, line(length: 100%, stroke: L.hairline + c.p21))
+        v(L.sectionBelow)
+      } else {
+        need(h, above: if level == 3 { s.rowGapH3 } else { s.rowGap })
+        row-mark(id)
+        if run != none { run-mark(run) }
+        mark("row", id: id)
+      }
+    }
+    row-grid(cue, it)
+  }
+
+  // A question row stays whole: the answer belongs beside its question.
+  let lesson-qa(id: 0, n, label, answer, question) = {
+    let ans = cue-cell({
+      on-body-line(t.label, style((..t.label, fill: c.accText), label))
+      v(gap(s.qaAnswerGap, a: t.label, b: t.answer), weak: true)
+      set par(leading: lead(t.answer))
+      push-fill(none)
+      style(t.answer, answer)
+      pop-fill()
+      cue-end(id)
+      mark("cue-end", id: id)
+    })
+    let q = grid(columns: (s.numeralColumn, 1fr), marker(t.listNumeral, n), question)
+    let b = {
+      row-mark(id)
+      mark("row", id: id)
+      row-grid(ans, q)
+    }
+    keep-whole(above: s.rowGap, width: th.page.textWidth, b)
+  }
+
+  let summary-row(label, it) = {
+    let r = t.summaryText
+    let b = block(
+      fill: c.cont,
+      stroke: (top: L.summaryRule + c.acc),
+      outset: (x: L.summaryOutset),
+      inset: (top: L.summaryInsetTop, bottom: L.summaryInsetBottom, x: 0pt),
+      above: 0pt,
+      below: 0pt,
+      width: 100%,
+      {
+        set text(fill: r.fill)
+        push-fill(none)
+        let lab = cue-cell(on-body-line(r, style((..t.label, fill: c.accText), label)))
+        let txt = {
+          set par(leading: lead(r), spacing: gap(s.paragraph, a: r, b: r))
+          set block(spacing: gap(s.paragraph, a: r, b: r))
+          style(r, it)
+        }
+        if lesson { row-grid(lab, txt) } else { txt }
+        pop-fill()
+      },
+    )
+    keep-whole(above: L.summaryAbove, width: th.page.textWidth, b)
+  }
+
+  (
+    mdpdf: mdpdf,
+    title-block: title-block,
+    sec-heading: sec-heading,
+    step-body: step-body,
+    bullet-list: bullet-list,
+    num-list: num-list,
+    task-list: task-list,
+    icode: icode,
+    imath: imath,
+    marked: marked,
+    struck: struck,
+    tag: tag,
+    url-text: url-text,
+    link-note: link-note,
+    note: note,
+    inline-image: inline-image,
+    missing-ref: missing-ref,
+    file-ref: file-ref,
+    callout: callout,
+    code-block: code-block,
+    md-table: md-table,
+    cell-data: cell-data,
+    figure-image: figure-image,
+    figure-diagram: figure-diagram,
+    display-math: display-math,
+    quote-block: quote-block,
+    hrule: hrule,
+    note-embed: note-embed,
+    margin-note: margin-note,
+    lesson-row: lesson-row,
+    lesson-qa: lesson-qa,
+    summary-row: summary-row,
+    note-again: note-again,
+    note-sep: note-sep,
+    lead-in: lead-in,
+  )
+}

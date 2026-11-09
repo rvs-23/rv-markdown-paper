@@ -1,0 +1,13 @@
+/** What the prepare step attaches to tree nodes for the generator to read. */
+import type { Root } from "mdast";
+
+export interface ImageData { path?: string | null; width?: number; naturalPx?: number }
+export interface EmbedData {
+  kind: "image" | "note" | "file" | "missing";
+  path?: string;
+  label?: string;
+  tree?: Root;
+  naturalPx?: number;
+}
+/** `pdf` (base64) replaces `svg` for diagrams whose text Typst's SVG renderer can't shape. */
+export interface MermaidData { svg?: string; pdf?: string; title?: string; source: string }

@@ -1,0 +1,46 @@
+{
+  "name": "rv-md-paper",
+  "version": "1.0.0",
+  "description": "Markdown to print-quality PDF via Typst, in the rv-md-paper design.",
+  "type": "module",
+  "bin": {
+    "mdpdf": "./bin/mdpdf.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "mdpdf": "tsx src/cli.ts",
+    "tokens": "tsx scripts/gen-tokens.ts",
+    "compare": "tsx scripts/compare.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "author": "Rishav Sharma",
+  "license": "MIT",
+  "dependencies": {
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "docs",
+    "fonts",
+    "tokens",
+    "typst"
+  ]
+}

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+compare/
+*.pdf
+.DS_Store

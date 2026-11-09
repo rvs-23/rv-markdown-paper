@@ -1,0 +1,7 @@
+[package]
+name = "mdpdf"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Rishav Sharma"]
+license = "MIT"
+description = "Template for rv-md-paper's Markdown-to-PDF converter."

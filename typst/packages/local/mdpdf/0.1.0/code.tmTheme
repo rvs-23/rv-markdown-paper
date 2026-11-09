@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Generated from tokens/tokens.json by scripts/gen-tokens.ts. Do not edit. Strings k2, comments k3 italic, all else k0. -->
+<plist version="1.0">
+<dict>
+  <key>name</key><string>mdpdf</string>
+  <key>settings</key>
+  <array>
+    <dict><key>settings</key><dict><key>foreground</key><string>#11131A</string></dict></dict>
+    <dict>
+      <key>scope</key><string>string, string.quoted, punctuation.definition.string</string>
+      <key>settings</key><dict><key>foreground</key><string>#4A4D57</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>comment, punctuation.definition.comment</string>
+      <key>settings</key><dict><key>foreground</key><string>#686C76</string><key>fontStyle</key><string>italic</string></dict>
+    </dict>
+  </array>
+</dict>
+</plist>

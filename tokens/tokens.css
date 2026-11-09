@@ -1,0 +1,149 @@
+/* Generated from tokens/tokens.json by scripts/gen-tokens.ts. Do not edit. */
+:root {
+  --k0: #11131A;
+  --k1: #2A2D36;
+  --k2: #4A4D57;
+  --k3: #686C76;
+  --k4: #8B8E97;
+  --type-title-size: 24pt;
+  --type-title-leading: 30pt;
+  --type-title-weight: 400;
+  --type-title-tracking: -0.01em;
+  --type-subtitle-size: 15pt;
+  --type-subtitle-leading: 19pt;
+  --type-date-size: 8.5pt;
+  --type-date-leading: 12pt;
+  --type-date-weight: 400;
+  --type-h2-size: 16pt;
+  --type-h2-leading: 21pt;
+  --type-h2-weight: 400;
+  --type-h2-cue-size: 13pt;
+  --type-h2-cue-leading: 17pt;
+  --type-h2-cue-weight: 500;
+  --type-numeral-size: 32pt;
+  --type-numeral-leading: 26pt;
+  --type-h3-size: 11pt;
+  --type-h3-leading: 15pt;
+  --type-h3-weight: 500;
+  --type-h4-size: 8pt;
+  --type-h4-leading: 11pt;
+  --type-h4-weight: 500;
+  --type-h4-tracking: 0.08em;
+  --type-h5-size: 10.5pt;
+  --type-h5-leading: 15pt;
+  --type-h5-weight: 500;
+  --type-h6-size: 10.5pt;
+  --type-h6-leading: 15pt;
+  --type-h6-weight: 400;
+  --type-body-size: 10.5pt;
+  --type-body-leading: 15pt;
+  --type-body-weight: 400;
+  --type-callout-size: 10pt;
+  --type-callout-leading: 14pt;
+  --type-callout-weight: 400;
+  --type-callout-title-size: 10pt;
+  --type-callout-title-leading: 14pt;
+  --type-callout-title-weight: 500;
+  --type-table-text-size: 9.5pt;
+  --type-table-text-leading: 13pt;
+  --type-table-text-weight: 400;
+  --type-table-data-size: 8.5pt;
+  --type-table-data-leading: 13pt;
+  --type-caption-size: 8.5pt;
+  --type-caption-leading: 12pt;
+  --type-caption-weight: 400;
+  --type-cue-size: 8.5pt;
+  --type-cue-leading: 12pt;
+  --type-cue-weight: 400;
+  --type-cue-term-size: 8.5pt;
+  --type-cue-term-leading: 12pt;
+  --type-cue-term-weight: 500;
+  --type-footnote-size: 8pt;
+  --type-footnote-leading: 11.5pt;
+  --type-footnote-weight: 400;
+  --type-label-size: 7pt;
+  --type-label-leading: 9pt;
+  --type-label-weight: 500;
+  --type-label-tracking: 0.08em;
+  --type-code-size: 8.5pt;
+  --type-code-leading: 12.5pt;
+  --type-code-title-size: 7.5pt;
+  --type-code-title-leading: 10pt;
+  --type-code-lang-size: 6.5pt;
+  --type-code-lang-leading: 10pt;
+  --type-code-lang-weight: 500;
+  --type-code-lang-tracking: 0.08em;
+  --type-header-size: 9pt;
+  --type-header-leading: 12pt;
+  --type-header-weight: 400;
+  --type-footer-series-size: 8pt;
+  --type-footer-series-leading: 10pt;
+  --type-footer-series-weight: 400;
+  --type-footer-author-size: 7.5pt;
+  --type-footer-author-leading: 10pt;
+  --type-footer-author-weight: 500;
+  --type-footer-author-tracking: 0.1em;
+  --type-folio-size: 12pt;
+  --type-folio-leading: 12pt;
+  --type-fig-label-size: 11pt;
+  --type-fig-label-leading: 12pt;
+  --type-eq-number-size: 11pt;
+  --type-eq-number-leading: 12pt;
+  --type-list-numeral-size: 12pt;
+  --type-list-numeral-leading: 15pt;
+  --type-h2-numeral-size: 18pt;
+  --type-h2-numeral-leading: 21pt;
+  --type-h3-numeral-size: 13pt;
+  --type-h3-numeral-leading: 15pt;
+  --type-answer-size: 8.5pt;
+  --type-answer-leading: 12pt;
+  --type-answer-weight: 400;
+  --type-summary-text-size: 10pt;
+  --type-summary-text-leading: 14.5pt;
+  --type-summary-text-weight: 400;
+  --type-run-head-size: 8.5pt;
+  --type-run-head-leading: 15pt;
+  --type-run-head-weight: 400;
+  --type-math-display-size: 12pt;
+  --type-math-display-leading: 15pt;
+  --type-math-display-weight: 400;
+}
+[data-paper="parchment"] {
+  --paper: #F5EEDD;
+  --p7: #E4DDCE;
+  --p10: #DCD6C7;
+  --p11: #DAD4C5;
+  --p21: #C2BCAF;
+}
+[data-paper="glacier"] {
+  --paper: #FAFBFC;
+  --p7: #E9E9EA;
+  --p10: #E1E2E3;
+  --p11: #DFDFE0;
+  --p21: #C6C6C7;
+}
+[data-paper="platinum"] {
+  --paper: #F4F4F4;
+  --p7: #E3E3E3;
+  --p10: #DCDCDC;
+  --p11: #D9D9D9;
+  --p21: #C1C1C1;
+}
+[data-accent="vermilion"] {
+  --acc: #DB3C2F;
+  --acc-text: #B72119;
+  --cont: #FFDED9;
+  --on-cont: #540001;
+}
+[data-accent="prussian"] {
+  --acc: #255485;
+  --acc-text: #1C4D7D;
+  --cont: #D7E6FF;
+  --on-cont: #002748;
+}
+[data-accent="graphite"] {
+  --acc: #4A4D57;
+  --acc-text: #4A4D57;
+  --cont: var(--p10);
+  --on-cont: #11131A;
+}

@@ -1,0 +1,167 @@
+// Inputs from the November 2026 code and design reviews; each once broke the build or lost content.
+import { describe, expect, it } from "vitest";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { prepare } from "../src/convert.js";
+import { compile } from "../src/render.js";
+import { preprocess } from "../src/parse/markdown.js";
+import { wrapCode } from "../src/generate/code-wrap.js";
+
+const PNG = fileURLToPath(new URL("fixtures/vault/attachments/spark-ui.png", import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), "mdpdf-hard-"));
+let n = 0;
+
+/** A fresh vault holding `files`; renders `note.md` (unless `compileIt` is false). */
+async function render(files: Record<string, string | Buffer>, flags: Record<string, string | boolean> = {}, compileIt = true) {
+  const vault = join(dir, String(++n));
+  mkdirSync(join(vault, ".obsidian"), { recursive: true });
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(join(vault, name, ".."), { recursive: true });
+    writeFileSync(join(vault, name), body);
+  }
+  const p = await prepare(join(vault, "note.md"), flags, null);
+  let warnings = [...p.warnings];
+  let pages = 0;
+  if (compileIt) {
+    const out = join(vault, "out.svg");
+    warnings = [...warnings, ...(await compile(p.typst, p.root, out)).warnings];
+    pages = readdirSync(vault).filter((f) => f.endsWith(".svg")).length;
+  }
+  return { typst: p.typst, warnings, pages, vault };
+}
+
+describe("vault boundary", () => {
+  it("a symlinked file or folder leading out of the vault is not read", async () => {
+    const outside = join(dir, "outside");
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, "secret.md"), "SENTINELOUTSIDE7319\n");
+    const vault = join(dir, "linked");
+    mkdirSync(join(vault, ".obsidian"), { recursive: true });
+    symlinkSync(join(outside, "secret.md"), join(vault, "link.md"));
+    symlinkSync(outside, join(vault, "other"));
+    writeFileSync(join(vault, "note.md"), "![[link]]\n\n![[other/secret]]\n");
+    const p = await prepare(join(vault, "note.md"), {}, null);
+    expect(p.typst).not.toContain("SENTINELOUTSIDE7319");
+  });
+});
+
+describe("content is kept", () => {
+  it("reference-style links and images resolve", async () => {
+    const r = await render({
+      "note.md": "Before ![Chart|120][img] after.\n\n[Visit docs][docs] and [docs][] and [docs].\n\n[img]: chart.png\n[docs]: https://example.com/docs\n",
+      "chart.png": readFileSync(PNG),
+    });
+    expect(r.typst).toContain("inline-image(read(\"/chart.png\"");
+    expect(r.typst.match(/#link-note\("https:\/\/example.com\/docs"\)/g)).toHaveLength(3);
+  });
+
+  it("a section embed keeps footnotes defined after the section", async () => {
+    const r = await render({
+      "note.md": "![[Other#Part]]\n",
+      "Other.md": "## Part\n\nText[^a].\n\n## Later\n\nMore.\n\n[^a]: Needed definition.\n",
+    });
+    expect(r.typst).toContain("Needed definition");
+    expect(r.typst).not.toContain("[^a]");
+  });
+
+  it("a ^ in display maths is not a block id", () => {
+    expect(preprocess("$$\nE = m c ^2\n$$\nText ^block-1")).toBe("$$\nE = m c ^2\n$$\nText");
+  });
+
+  it("comments stay inside indented code, and go from list continuations", () => {
+    expect(preprocess("Para.\n\n    code 50%% and %%x%% done\n")).toContain("50%% and %%x%% done");
+    expect(preprocess("- item\n\n    more %%hidden%% text\n")).toBe("- item\n\n    more  text\n");
+  });
+
+  it("a :::margin title prints", async () => {
+    const r = await render({ "note.md": "---\ntype: lesson\n---\n## A\n\n:::margin[Generator]\nA function.\n:::\n\nBody.\n" });
+    expect(r.typst).toContain("#strong[Generator] A function");
+  });
+
+  it("inline HTML warns once per tag", async () => {
+    const r = await render({ "note.md": "Press <kbd>Ctrl</kbd> now.<!-- quiet -->\n" });
+    expect(r.warnings.filter((w) => w.startsWith("HTML dropped"))).toEqual(["HTML dropped: <kbd>"]);
+  });
+});
+
+describe("ordinary input builds", () => {
+  it("an all-empty table", async () => {
+    const r = await render({ "note.md": "|  |  |\n|---|---|\n|  |  |\n" });
+    expect(r.pages).toBe(1);
+  });
+
+  it("an empty link prints its text", async () => {
+    const r = await render({ "note.md": "A [placeholder]() link.\n" });
+    expect(r.typst).toContain("A placeholder link");
+  });
+
+  it("damaged and truncated images warn instead of failing", async () => {
+    const bad = Buffer.from(readFileSync(PNG));
+    bad[bad.length - 20] = bad[bad.length - 20]! ^ 0xff;
+    const r = await render({
+      "note.md": "![a](bad.png)\n\n![b](short.png)\n",
+      "bad.png": bad,
+      "short.png": Buffer.from("\x89PNG\r\n\x1a\n", "latin1"),
+    });
+    expect(r.warnings.filter((w) => w.includes("image not readable"))).toHaveLength(2);
+  });
+
+  it("a lesson heading footnote cited again survives the running head", async () => {
+    const filler = Array.from({ length: 60 }, (_, i) => `Line ${i} of filler text that runs the section onto a second page.`).join("\n\n");
+    const r = await render({ "note.md": `---\ntype: lesson\n---\n## Intro[^a]\n\n${filler}\n\nAgain[^a].\n\n[^a]: The note.\n` });
+    expect(r.pages).toBeGreaterThan(1);
+  });
+});
+
+describe("structure and numbering", () => {
+  it("a lesson footnote belongs to its first citation in reading order", async () => {
+    const r = await render({ "note.md": "---\ntype: lesson\n---\n## One\n\nBody cites[^a].\n\n## Two[^a]\n\nMore.\n\n[^a]: The note.\n" }, {}, false);
+    expect(r.typst.indexOf("#note(")).toBeLessThan(r.typst.indexOf("#note-again("));
+  });
+
+  it("an empty section-numbers key turns numbering on", async () => {
+    const r = await render({ "note.md": "---\nsection-numbers:\n---\n## First\n" }, {}, false);
+    expect(r.typst).toContain('num: "1"');
+  });
+
+  it("an embedded note's sections don't take a number", async () => {
+    const r = await render({ "note.md": "## A\n\n![[Other]]\n\n## B\n", "Other.md": "# Inner\n\nText.\n" }, { "section-numbers": true }, false);
+    expect(r.typst.match(/num: "(\d)"/g)).toEqual(['num: "1"', 'num: "2"']);
+  });
+
+  it("a --- closing a numbered step travels with the next heading", async () => {
+    const r = await render({ "note.md": "### 1. Step\n\nDo it.\n\n---\n\n## Next\n" }, {}, false);
+    expect(r.typst).toContain("rule: true)[Next]");
+    expect(r.typst).not.toContain("#hrule()");
+  });
+});
+
+describe("typography", () => {
+  it("adjacent footnote markers get a separator", async () => {
+    const r = await render({ "note.md": "See [guide](https://x.org)[^a].\n\n[^a]: Note.\n" }, {}, false);
+    expect(r.typst).toContain("]#note-sep()#note(");
+  });
+
+  it("a number keeps its unit", async () => {
+    const r = await render({ "note.md": "# A 10 GB file\n\nTook 5 ms, not 5 mins or 3 apples.\n" }, {}, false);
+    expect(r.typst).toContain("10 GB");
+    expect(r.typst).toContain("5 ms");
+    expect(r.typst).toContain("5 mins");
+    expect(r.typst).toContain("3 apples");
+  });
+
+  it("a long header label doesn't squeeze the other columns", async () => {
+    const r = await render({ "note.md": "| Year | Florenne Premia, GHF (₹5.45 Cr incl. GST) |\n|---|---|\n| At possession | ₹52 L |\n" }, {}, false);
+    const mins = /#md-table\(\([^)]*\), \(([^)]*)\)/.exec(r.typst)![1]!.split(",").map(Number);
+    // The label's longest word, not the whole label, sets its minimum width.
+    expect(mins[1]).toBeLessThan(80);
+    expect(r.typst).toContain("₹52\u00A0L");
+  });
+
+  it("code wraps at a space and leaves no scrap", () => {
+    const w = wrapCode('            for a, b in chunks("corpus.txt", os.cpu_count())]', 50);
+    expect(w.lines).toEqual(['            for a, b in chunks("corpus.txt",', "              os.cpu_count())]"]);
+  });
+});

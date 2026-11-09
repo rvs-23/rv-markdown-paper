@@ -1,0 +1,53 @@
+// The CLI as a user runs it: exit codes, messages and default output location.
+import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO = fileURLToPath(new URL("..", import.meta.url));
+// An absolute URL, because `--import tsx` resolves from the child's cwd, not the repo.
+const TSX = pathToFileURL(join(REPO, "node_modules/tsx/dist/esm/index.mjs")).href;
+const dir = mkdtempSync(join(tmpdir(), "mdpdf-cli-"));
+
+function run(args: string[], env: Record<string, string> = {}, cwd = REPO) {
+  const r = spawnSync("node", ["--import", TSX, join(REPO, "src/cli.ts"), ...args], {
+    cwd, encoding: "utf8", env: { ...process.env, ...env },
+  });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+}
+
+const note = join(dir, "note.md");
+writeFileSync(note, "# Title\n\nBody.\n");
+
+describe("cli", () => {
+  it("--help exits 0", () => expect(run(["--help"]).code).toBe(0));
+  it("an output path that is a folder exits 2", () => {
+    const out = join(dir, "folder.pdf");
+    mkdirSync(out, { recursive: true });
+    const r = run([note, "-o", out]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("output is a folder");
+  });
+  it("an unknown flag exits 2", () => expect(run(["--nope", note]).code).toBe(2));
+  it("a missing file exits 2", () => {
+    const r = run([join(dir, "absent.md")]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("no such file");
+  });
+  it("a bad output extension exits 2", () => expect(run([note, "-o", join(dir, "out.txt")]).code).toBe(2));
+  it("a missing Typst binary exits 3", () => {
+    const r = run([note, "-o", join(dir, "x.pdf"), "--no-mermaid"], { MDPDF_TYPST: "/nope" });
+    expect(r.code).toBe(3);
+    expect(r.err).toContain("typst");
+  });
+  it("renders beside the input when run from another folder", () => {
+    const other = join(dir, "elsewhere");
+    mkdirSync(other);
+    const r = run([note, "--no-mermaid"], {}, other);
+    expect(r.code).toBe(0);
+    expect(existsSync(join(dir, "note.pdf"))).toBe(true);
+    expect(existsSync(join(other, "note.pdf"))).toBe(false);
+  });
+});
