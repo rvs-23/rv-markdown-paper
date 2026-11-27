@@ -107,6 +107,8 @@
   --type-math-display-size: 12pt;
   --type-math-display-leading: 15pt;
   --type-math-display-weight: 400;
+  --type-signature-size: 20pt;
+  --type-signature-leading: 24pt;
 }
 [data-paper="parchment"] {
   --paper: #F5EEDD;

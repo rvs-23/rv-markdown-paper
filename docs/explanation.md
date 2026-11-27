@@ -28,11 +28,21 @@ The cost is that a cue cannot reach into a neighbouring section. For a study pag
 
 A heading must not end a page. The obvious fix is to ask where the heading landed and push it if it is near the bottom. In Typst, that query depends on the layout, and the push changes the layout, so the answer can flip on every pass and never settle.
 
-The template reserves space instead. Before a heading, it places an invisible block, 64 pt tall (51 pt on A5), that cannot split. If the block does not fit, it moves to the next page, and the heading follows. Then the block steps back out of the flow. The decision uses only the room left on the page, never the result of a query, so it always converges. Callouts, figures and the summary band use the same trick with their own measured height, capped at one page so a very tall block can still split.
+The template reserves space instead. Before a heading, it places an invisible block, 64 pt tall (51 pt on A5), that cannot split. If the block does not fit, it moves to the next page, and the heading follows. Then the block steps back out of the flow. The decision uses only the room left on the page, never the result of a query, so it always converges. Callouts, figures, short tables and the summary band use the same trick with their own measured height. A block taller than a page skips it and splits where it starts, since it couldn't fit on the next page either. A label or a line ending in a colon uses Typst's own `sticky` blocks instead, which keep it on the page of whatever follows.
+
+## Why tables measure their words
+
+A table's columns follow a browser's automatic layout: each column gets at least its longest word, and the spare width goes to columns in proportion to how far each is from fitting its longest cell on one line. Guessing those widths from character counts went wrong in practice: a word like "Florenne" in one font is wider than its letter count suggests, and text spilled into the next column. So the generator passes each column's longest words and longest cell, and the template measures them in the fonts they print in.
+
+When even the longest words can't sit side by side, the table's text shrinks until they do, down to 6.5 pt. Past that, words may break across lines, and the generator warns which table is too wide, because at that point the table needs landscape or fewer columns, not smaller type.
+
+## How a landscape page gets its header
+
+Typst draws the header, footer and logo from the page's background, which only knows the document's page size. A landscape section is printed with `page(flipped: true)`, so its background is set separately, to the same header and footer drawn for the wider page. That is why the page chrome (locator, series, author, logo, watermark) is handed to the template when it is built rather than to the document: both page shapes need it.
 
 ## Determinism
 
-The same note and flags give the same bytes. This matters when you compare renders, run regression tests, or commit PDFs.
+The same note and flags give the same bytes on the same setup. This matters when you compare renders, run regression tests, or commit PDFs. The setup is the Typst version and, for diagrams, the mermaid-cli and Chrome versions: a different Typst can lay out text differently, and a different Chrome can measure diagram text differently. Everything else is fixed by the project itself:
 
 - **Fonts are bundled.** Typst runs with system fonts off. Static TTFs live in `fonts/`, so a different machine cannot substitute a different face.
 - **Packages are vendored.** The maths package (mitex) is in `typst/packages`. Typst gets a private empty package cache and never goes online.
@@ -71,5 +81,5 @@ The vault root is also the Typst root, so Typst can't read past it. The prepare 
 - Input is one file. There is no folder input yet.
 - Output is PDF, PNG and SVG. There is no HTML output yet. The generated `tokens.css` is ready for it.
 - Diagrams with Hindi or Kannada labels are drawn by Chrome and embedded as vector PDF, because Typst cannot shape these scripts inside SVG. They need the library form of mermaid-cli. In PNG and SVG page exports Typst draws a white box behind them; the PDF is correct.
-- Scripts: English, Hindi and Kannada. A character no bundled or Typst font covers (CJK, emoji) gets a warning and may print as a box.
+- Scripts: English, Hindi and Kannada, with fallback fonts for symbols (❗ ✓ ✗ ⚠ ★) and emoji (🚩 ✅ ❌, in one ink colour). A character no bundled or Typst font covers (CJK, for example) gets a warning and may print as a box.
 - Remote images are not fetched. Wikilinks print as plain text.

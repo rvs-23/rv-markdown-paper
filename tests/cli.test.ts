@@ -1,7 +1,7 @@
 // The CLI as a user runs it: exit codes, messages and default output location.
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,6 +23,18 @@ writeFileSync(note, "# Title\n\nBody.\n");
 
 describe("cli", () => {
   it("--help exits 0", () => expect(run(["--help"]).code).toBe(0));
+  it("--typst with an output that isn't .typ exits 2", () => {
+    const r = run([note, "--typst", "-o", join(dir, "out.pdf")]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("must end in .typ");
+  });
+  it("--no-toc turns off a front matter toc", () => {
+    const f = join(dir, "toc.md");
+    writeFileSync(f, "---\ntoc: true\n---\n# T\n\n## A\n");
+    const out = join(dir, "toc.typ");
+    expect(run([f, "--typst", "--no-toc", "-o", out]).code).toBe(0);
+    expect(readFileSync(out, "utf8")).not.toContain("#toc()");
+  });
   it("an output path that is a folder exits 2", () => {
     const out = join(dir, "folder.pdf");
     mkdirSync(out, { recursive: true });

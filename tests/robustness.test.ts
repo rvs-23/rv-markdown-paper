@@ -25,7 +25,8 @@ describe("robustness", () => {
   it("a corrupt image warns and the render still succeeds", async () => {
     const file = note("![](bad.png)\n\n![[bad.png]]\n", (d) => writeFileSync(join(d, "bad.png"), "not an image"));
     const p = await prepare(file, {}, null);
-    expect(p.warnings.filter((w) => w.startsWith("image not readable: bad.png"))).toHaveLength(2);
+    // Both references name the same file: one warning.
+    expect(p.warnings.filter((w) => w.startsWith("image not readable: bad.png"))).toHaveLength(1);
     await compile(p.typst, p.root, join(dir, `${n}`, "out.svg"));
   });
 

@@ -184,11 +184,14 @@ describe("v0.1 review regressions", () => {
     expect(p.typst).toMatch(/caption: \[The #emph\[slope\] is #imath/);
   });
 
-  it("Pandoc attributes from older notes are dropped", () => {
+  it("Pandoc attributes from older notes are dropped, except page breaks and cross-reference ids", () => {
     const t = parseMarkdown("## Title {#sec-a .pagebreak}\n\n$$ x $$ {#eq:a}\n\n![c](x.png){#fig:x}\n");
-    const h = t.children[0] as { children: Array<{ value: string }> };
-    expect(h.children[0]!.value).toBe("Title");
-    expect(t.children[1]!.type).toBe("math");
+    const kids = t.children as unknown as Array<{ type: string; children?: Array<{ type: string; value?: string; data?: { id?: string } }>; data?: { id?: string } }>;
+    expect(kids.map((k) => k.type)).toEqual(["paragraph", "heading", "math", "paragraph"]);
+    expect(kids[0]!.children![0]!.value).toBe("\\newpage");
+    expect(kids[1]!.children![0]!.value).toBe("Title");
+    expect(kids[2]!.data?.id).toBe("eq:a");
+    expect(kids[3]!.children!.find((c) => c.type === "image")!.data?.id).toBe("fig:x");
   });
 
   it("front matter title is used when there is no # heading", async () => {
@@ -199,5 +202,17 @@ describe("v0.1 review regressions", () => {
   it("type: cornell means lesson", async () => {
     const r = await render("---\ntype: cornell\n---\n## A\n\nText.\n");
     expect(r.typst).toContain("#lesson-row(");
+  });
+});
+
+describe("signature", () => {
+  it("sets the last line as the name and the rest as the closing", async () => {
+    const r = await render(":::signature\nWarm regards,\n**Rishav**\n:::\n");
+    expect(r.typst).toContain("#signature(([Warm regards,],), [Rishav])");
+    expect(r.warnings).toEqual([]);
+  });
+  it("works with just a name", async () => {
+    const r = await render(":::signature\nRishav\n:::\n");
+    expect(r.typst).toContain("#signature((), [Rishav])");
   });
 });

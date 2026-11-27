@@ -16,7 +16,9 @@
     "tokens": "tsx scripts/gen-tokens.ts",
     "compare": "tsx scripts/compare.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "MDPDF_MMDC=/nonexistent vitest run",
+    "test:browser": "vitest run tests/mermaid.test.ts",
+    "test:all": "vitest run"
   },
   "author": "Rishav Sharma",
   "license": "MIT",

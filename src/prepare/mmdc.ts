@@ -602,8 +602,8 @@ function fail(i: number, cause: string): null {
   return null;
 }
 
-/** The mermaid-cli major versions the SVG rewrites are tested against. 12 sizes nodes differently and prints text too small. */
-const MMDC_MAJORS = [11];
+/** The mermaid-cli major versions the SVG rewrites are tested against. */
+const MMDC_MAJORS = [11, 12];
 let versionChecked = false;
 
 /** Warn once per process if mmdc isn't the major version the SVG rewrites expect. */

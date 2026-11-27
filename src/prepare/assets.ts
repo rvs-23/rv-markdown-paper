@@ -10,6 +10,7 @@ import { parseMarkdown } from "../parse/markdown.js";
 import { splitFrontMatter } from "../parse/frontmatter.js";
 import type { EmbedData, ImageData } from "./data.js";
 import { FileIndex, rootPath } from "./vault.js";
+import { undrawable } from "../render.js";
 
 const IMAGE = new Set([".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"]);
 const FILE_ONLY = new Set([".pdf", ".mp3", ".wav", ".m4a", ".ogg", ".flac", ".mp4", ".mov", ".webm", ".mkv"]);
@@ -63,7 +64,7 @@ function jpegIntact(b: Buffer): boolean {
  * aborts the whole build on an image it can't decode, so a damaged file is caught
  * here and printed as a missing reference instead.
  */
-function isImage(path: string): boolean {
+export function isImage(path: string): boolean {
   let b: Buffer;
   try {
     b = readFileSync(path);
@@ -73,10 +74,131 @@ function isImage(path: string): boolean {
   const at = (off: number, s: string) => b.subarray(off, off + s.length).toString("latin1") === s;
   if (at(0, "\x89PNG\r\n\x1a\n")) return pngIntact(b);
   if (at(0, "\xff\xd8\xff")) return jpegIntact(b);
-  if (at(0, "GIF87a") || at(0, "GIF89a")) return b.length > 13;
-  if (at(0, "RIFF") && at(8, "WEBP")) return b.length >= 8 + b.readUInt32LE(4);
-  // SVG is text, possibly after a BOM, an XML prolog or a comment.
-  return /<svg[\s>]|^\s*(\ufeff)?<\?xml/.test(b.subarray(0, 512).toString("utf8"));
+  if (at(0, "GIF87a") || at(0, "GIF89a")) return gifIntact(b);
+  if (at(0, "RIFF") && at(8, "WEBP")) return webpIntact(b);
+  return svgIntact(b.toString("utf8"));
+}
+
+/** GIF blocks chain from the screen descriptor to the trailer, with at least one image. */
+function gifIntact(b: Buffer): boolean {
+  if (b.length < 13) return false;
+  const table = (flags: number) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
+  let off = 13 + table(b[10]!);
+  // Data sub-blocks: a length byte, that many bytes, until a zero length.
+  const subBlocks = (): boolean => {
+    while (off < b.length) {
+      const n = b[off++]!;
+      if (n === 0) return true;
+      off += n;
+    }
+    return false;
+  };
+  let image = false;
+  while (off < b.length) {
+    const tag = b[off++]!;
+    if (tag === 0x3b) return image;
+    if (tag === 0x21) {
+      off++;
+      if (!subBlocks()) return false;
+    } else if (tag === 0x2c) {
+      if (off + 9 > b.length) return false;
+      off += 9 + table(b[off + 8]!) + 1;
+      if (!subBlocks()) return false;
+      image = true;
+    } else return false;
+  }
+  return false;
+}
+
+/** A WebP holds its whole RIFF payload and starts with an image chunk. */
+function webpIntact(b: Buffer): boolean {
+  if (b.length < 20 || b.length < 8 + b.readUInt32LE(4)) return false;
+  const chunk = b.subarray(12, 16).toString("latin1");
+  return (chunk === "VP8 " || chunk === "VP8L" || chunk === "VP8X") && b.length >= 20 + b.readUInt32LE(16);
+}
+
+/**
+ * An SVG is well-formed XML whose root is an `svg` element in the SVG namespace:
+ * every tag closes, in order; no attribute repeats; every `&` starts a predefined,
+ * numeric or declared entity. Prolog, comments, CDATA, processing instructions and a
+ * doctype are skipped. These are the faults Typst's SVG reader stops the build on.
+ */
+export function svgIntact(src: string): boolean {
+  const open: string[] = [];
+  const entities = new Set(["lt", "gt", "amp", "quot", "apos"]);
+  const entityOk = (text: string) =>
+    [...text.matchAll(/&([^;\s&<]*)(;?)/g)].every((m) => m[2] === ";" && (entities.has(m[1]!) || /^#(\d+|x[0-9a-f]+)$/i.test(m[1]!)));
+  let root: string | null = null;
+  let i = src.charCodeAt(0) === 0xfeff ? 1 : 0;
+  while (i < src.length) {
+    const lt = src.indexOf("<", i);
+    const text = src.slice(i, lt < 0 ? src.length : lt);
+    if (open.length === 0 && text.trim()) return false;
+    if (!entityOk(text)) return false;
+    if (lt < 0) break;
+    const skip = (start: string, end: string): boolean => {
+      if (!src.startsWith(start, lt)) return false;
+      const e = src.indexOf(end, lt + start.length);
+      i = e < 0 ? -1 : e + end.length;
+      return true;
+    };
+    if (skip("<!--", "-->") || skip("<![CDATA[", "]]>") || skip("<?", "?>")) {
+      if (i < 0) return false;
+      continue;
+    }
+    if (src.startsWith("<!", lt)) {
+      // A doctype, possibly with an internal subset that declares entities.
+      const m = /^<!DOCTYPE[^[>]*(\[[\s\S]*?\])?\s*>/i.exec(src.slice(lt));
+      if (!m) return false;
+      for (const e of (m[1] ?? "").matchAll(/<!ENTITY\s+([^\s%]+)/g)) entities.add(e[1]!);
+      i = lt + m[0].length;
+      continue;
+    }
+    // A tag: scan to its `>` outside quoted attribute values.
+    let j = lt + 1;
+    let quote = "";
+    for (; j < src.length; j++) {
+      const ch = src[j]!;
+      if (quote) { if (ch === quote) quote = ""; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === ">") break;
+    }
+    if (j >= src.length) return false;
+    const tag = src.slice(lt + 1, j);
+    i = j + 1;
+    const close = tag.startsWith("/");
+    const name = /^\/?\s*([^\s/>]+)/.exec(tag)?.[1];
+    if (!name) return false;
+    if (close) {
+      if (open.pop() !== name) return false;
+      continue;
+    }
+    const attrs = new Map<string, string>();
+    for (const a of tag.slice(name.length).matchAll(/([^\s=\/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+      if (attrs.has(a[1]!)) return false;
+      const value = a[2] ?? a[3] ?? "";
+      if (!entityOk(value)) return false;
+      attrs.set(a[1]!, value);
+    }
+    if (root === null) {
+      root = name;
+      // `svg` with the default namespace, or `p:svg` with `xmlns:p`.
+      const prefix = name.includes(":") ? name.slice(0, name.indexOf(":")) : null;
+      if (attrs.get(prefix ? `xmlns:${prefix}` : "xmlns") !== "http://www.w3.org/2000/svg") return false;
+    } else if (open.length === 0) return false;
+    if (!tag.endsWith("/")) open.push(name);
+  }
+  return root !== null && /^(\w+:)?svg$/.test(root) && open.length === 0;
+}
+
+/** Typst's format name for an image file, read from its first bytes. */
+export function imageFormat(b: Buffer): "png" | "jpg" | "gif" | "webp" | "svg" {
+  const at = (off: number, s: string) => b.subarray(off, off + s.length).toString("latin1") === s;
+  if (at(0, "\x89PNG")) return "png";
+  if (at(0, "\xff\xd8")) return "jpg";
+  if (at(0, "GIF8")) return "gif";
+  if (at(0, "RIFF") && at(8, "WEBP")) return "webp";
+  return "svg";
 }
 
 /**
@@ -146,6 +268,32 @@ export function prepareAssets(tree: Root, notePath: string, index: FileIndex, wa
   });
 }
 
+/**
+ * Images that pass the file checks but that Typst still can't decode (an SVG with
+ * an unquoted attribute or no size, a WebP or GIF whose data is damaged) become a
+ * missing reference with a warning, like any unreadable image, so one bad file
+ * can't stop the build. Embedded notes are checked too.
+ */
+export async function dropUndrawable(trees: Root[], root: string, warnings: string[]): Promise<void> {
+  const uses = new Map<string, (() => void)[]>();
+  const use = (path: string, drop: () => void) => uses.set(path, [...(uses.get(path) ?? []), drop]);
+  const collect = (tree: Root) => visit(tree, (node) => {
+    if (node.type === "image") {
+      const d = (node as Image).data as ImageData | undefined;
+      if (d?.path) use(d.path, () => (d.path = null));
+    } else if (node.type === "embed") {
+      const e = node as EmbedNode & { data?: EmbedData };
+      if (e.data?.kind === "image" && e.data.path) use(e.data.path, () => (e.data = { kind: "missing" }));
+      if (e.data?.tree) collect(e.data.tree);
+    }
+  });
+  trees.forEach(collect);
+  for (const path of await undrawable([...uses.keys()], root)) {
+    warnings.push(`image can't be drawn: ${path.slice(1)} (Typst can't decode it)`);
+    for (const drop of uses.get(path)!) drop();
+  }
+}
+
 function resolveEmbed(e: EmbedNode, dir: string, index: FileIndex, warnings: string[], notes: boolean): EmbedData {
   const [file, ...anchorParts] = e.target.split("#");
   const anchor = anchorParts.join("#");
@@ -181,7 +329,10 @@ function resolveEmbed(e: EmbedNode, dir: string, index: FileIndex, warnings: str
 /** The section under the heading named `anchor`, up to the next heading of the same or higher level. */
 function sliceSection(tree: Root, anchor: string): Root | null {
   const want = anchor.trim().toLowerCase();
-  const kids = tree.children;
+  // An orientation section wraps its heading and body; unwrapped, the note reads as
+  // written, and the embed ignores the orientation, as other containers do.
+  const kids = tree.children.flatMap((k) =>
+    k.type === "containerDirective" && (k.name === "landscape" || k.name === "portrait") ? k.children : [k]) as RootContent[];
   const i = kids.findIndex((k) => k.type === "heading" && plain(k).trim().toLowerCase() === want);
   if (i < 0) return null;
   const depth = (kids[i] as Heading).depth;
@@ -200,5 +351,8 @@ function plain(n: RootContent): string {
 
 function visit(node: Root | RootContent, fn: (n: RootContent) => void): void {
   if (node.type !== "root") fn(node);
+  // A callout's title is lifted out of its children, so it is visited on its own.
+  const title = (node as { type: string; title?: RootContent[] | null }).type === "callout" ? (node as { title?: RootContent[] | null }).title : null;
+  if (title) for (const k of title) visit(k, fn);
   if ("children" in node) for (const k of (node as Parent).children as RootContent[]) visit(k, fn);
 }

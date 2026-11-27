@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 
 import { FONTS_DIR, PACKAGES_DIR } from "./paths.js";
+import { str } from "./generate/escape.js";
 
-export { FONTS_DIR, PACKAGES_DIR };
+/** The most of Typst's error output kept, in characters. */
+const STDERR_MAX = 64 * 1024;
 
 export type Format = "pdf" | "png" | "svg";
 
@@ -67,7 +69,11 @@ export function compile(source: string, root: string, output: string, opts: { pp
   return new Promise((resolve, reject) => {
     const child = spawn(typstBinary(), args, { stdio: ["pipe", "pipe", "pipe"] });
     let err = "";
-    child.stderr.on("data", (d: Buffer) => (err += d.toString()));
+    // Keep only the tail: a failing compile can print far more than anyone reads.
+    child.stderr.on("data", (d: Buffer) => {
+      err += d.toString();
+      if (err.length > STDERR_MAX) err = err.slice(-STDERR_MAX);
+    });
     child.on("error", (e: NodeJS.ErrnoException) =>
       reject(new TypstError(e.code === "ENOENT" ? "typst not found: install Typst 0.14 or later (https://typst.app)" : e.message)),
     );
@@ -79,6 +85,30 @@ export function compile(source: string, root: string, output: string, opts: { pp
     });
     child.stdin.end(source);
   });
+}
+
+/** True when Typst runs `source` (laid out, nothing written) without an error. */
+function runs(source: string, root: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const child = spawn(typstBinary(), ["query", "-", "<mdpdf-none>", ...sharedArgs(root)], { stdio: ["pipe", "ignore", "ignore"] });
+    child.on("error", () => resolve(true));
+    child.on("close", (code) => resolve(code === 0));
+    child.stdin.end(source);
+  });
+}
+
+/**
+ * The images, as root paths, that Typst fails to decode. Typst stops the whole
+ * build on one bad image, and only its own decoder knows which files it accepts,
+ * so each is drawn here first: all in one run, and one at a time only when that
+ * run fails. A missing typst counts as no failure; compiling reports it.
+ */
+export async function undrawable(paths: string[], root: string): Promise<string[]> {
+  const draw = (ps: string[]) => runs(ps.map((p) => `#image(read(${str(p)}, encoding: none))`).join("\n"), root);
+  if (!paths.length || (await draw(paths))) return [];
+  const bad: string[] = [];
+  for (const p of paths) if (!(await draw([p]))) bad.push(p);
+  return bad;
 }
 
 export interface Position {
@@ -100,7 +130,11 @@ export function queryPositions(source: string, root: string): Promise<Position[]
     let out = "";
     let err = "";
     child.stdout.on("data", (d: Buffer) => (out += d.toString()));
-    child.stderr.on("data", (d: Buffer) => (err += d.toString()));
+    // Keep only the tail: a failing compile can print far more than anyone reads.
+    child.stderr.on("data", (d: Buffer) => {
+      err += d.toString();
+      if (err.length > STDERR_MAX) err = err.slice(-STDERR_MAX);
+    });
     child.on("error", reject);
     child.on("close", (code) => (code === 0 ? resolve(JSON.parse(out) as Position[]) : reject(new TypstError(err))));
     child.stdin.end(source);

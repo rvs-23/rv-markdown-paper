@@ -16,7 +16,7 @@ import {
 } from "../src/prepare/mermaid-theme.js";
 import { closeMermaidBrowser, findMmdc, hasComplexScript, mermaidRenderer } from "../src/prepare/mmdc.js";
 import type { Drawing } from "../src/prepare/mermaid.js";
-import { FONTS_DIR } from "../src/render.js";
+import { FONTS_DIR } from "../src/paths.js";
 
 const look = mermaidLook(loadTokens(), resolveOptions({}, {}));
 const lessonLook = mermaidLook(loadTokens(), resolveOptions({ type: "lesson" }, {}));
@@ -342,7 +342,7 @@ function withBinary<T>(fn: (r: NonNullable<typeof render>) => Promise<T>): Promi
 
 describe.skipIf(!render)("mermaid-cli render", () => {
   it("draws the design's diagrams at a readable size", async () => {
-    // mermaid-cli 12 laid these out so wide that their text printed at 3–5 pt.
+    // mermaid-cli 12's defaults (ELK layout, 120 px minimum node width) shrank this text to 3–5 pt.
     for (const note of ["word-counter.md", "spark-skew.md"]) {
       const file = fileURLToPath(new URL(`../design/claude-design/${note}`, import.meta.url));
       for (const flags of [{}, { "page-size": "A5" }]) {

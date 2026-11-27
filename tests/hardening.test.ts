@@ -81,8 +81,8 @@ describe("content is kept", () => {
   });
 
   it("inline HTML warns once per tag", async () => {
-    const r = await render({ "note.md": "Press <kbd>Ctrl</kbd> now.<!-- quiet -->\n" });
-    expect(r.warnings.filter((w) => w.startsWith("HTML dropped"))).toEqual(["HTML dropped: <kbd>"]);
+    const r = await render({ "note.md": "Press <span>Ctrl</span> now.<!-- quiet -->\n" });
+    expect(r.warnings.filter((w) => w.startsWith("HTML dropped"))).toEqual(["HTML dropped: <span>"]);
   });
 });
 
@@ -133,7 +133,7 @@ describe("structure and numbering", () => {
 
   it("a --- closing a numbered step travels with the next heading", async () => {
     const r = await render({ "note.md": "### 1. Step\n\nDo it.\n\n---\n\n## Next\n" }, {}, false);
-    expect(r.typst).toContain("rule: true)[Next]");
+    expect(r.typst).toMatch(/rule: true[^\n]*\)\[Next\]/);
     expect(r.typst).not.toContain("#hrule()");
   });
 });
@@ -163,5 +163,19 @@ describe("typography", () => {
   it("code wraps at a space and leaves no scrap", () => {
     const w = wrapCode('            for a, b in chunks("corpus.txt", os.cpu_count())]', 50);
     expect(w.lines).toEqual(['            for a, b in chunks("corpus.txt",', "              os.cpu_count())]"]);
+  });
+});
+
+describe("review 2026-11-09", () => {
+  it("outside a vault the folder name prints once, in the header", async () => {
+    const sub = mkdtempSync(join(dir, "novault-"));
+    writeFileSync(join(sub, "note.md"), "# T\n\nBody.\n");
+    const p = await prepare(join(sub, "note.md"), {}, null);
+    expect(p.typst).toMatch(/series: none/);
+  });
+
+  it("an annotated number cell stays in the mono face", async () => {
+    const r = await render({ "note.md": "| Factor | Value |\n|---|---|\n| Premia | 1.05 · 1.00 · 0.80 (+ ₹8.5 L) |\n| Range | 5–11% |\n" }, {}, false);
+    expect(r.typst.match(/#cell-data\[/g)).toHaveLength(2);
   });
 });

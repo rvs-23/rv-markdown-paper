@@ -4,7 +4,7 @@ import { accessSync, constants, existsSync, statSync, writeFileSync, readFileSyn
 import { parseArgs } from "node:util";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FLAGS, OptionError, type Layer } from "./options.js";
+import { FLAGS, OptionError, type CliLayer, type Flag } from "./options.js";
 import { prepare } from "./convert.js";
 import { compile, formatOf, OutputError, TypstError } from "./render.js";
 import { mermaidRenderer } from "./prepare/mmdc.js";
@@ -22,9 +22,15 @@ Options (each can also be set in front matter; a flag given here wins):
   --page-size A4|A5                 (default: A4)
   --cue-side left|right             lesson only (default: left)
   --section-numbers                 serif accent numeral before each ##
-  --no-section-numbers              turn them off when front matter turns them on
+  --no-section-numbers, --no-toc, --no-cover
+                                    turn a switch off when front matter turns it on
   --author <name>                   footer, in tracked capitals
   --lang en|hi|kn                   script settings (default: en)
+  --orientation portrait|landscape  page orientation (default: portrait)
+  --toc                             contents list of the ## and ### headings
+  --cover                           a cover page from the title, subtitle, date and author
+  --watermark <text>                large light text across every page, e.g. Draft
+  --logo <image>                    logo in the header, top right (PNG, JPEG, GIF, WebP or SVG)
 
   -o, --output <file>   output path (default: beside the note); .png/.svg write one file per page
   --typst               write the generated Typst source instead of compiling
@@ -41,7 +47,9 @@ async function main(argv: string[]): Promise<number> {
     version: { type: "boolean", short: "v" },
   };
   for (const [flag, spec] of Object.entries(FLAGS)) options[flag] = { type: spec.kind === "bool" ? "boolean" : "string" };
-  options["no-section-numbers"] = { type: "boolean" };
+  // Every switch has a --no- form that wins over front matter.
+  const switches = Object.entries(FLAGS).filter(([, spec]) => spec.kind === "bool").map(([flag]) => flag as Flag);
+  for (const flag of switches) options[`no-${flag}`] = { type: "boolean" };
 
   const { values, positionals } = parseArgs({ args: argv, options, allowPositionals: true, strict: true });
   if (values.help) {
@@ -60,13 +68,14 @@ async function main(argv: string[]): Promise<number> {
   const input = positionals[0]!;
   if (!existsSync(input)) throw new OutputError(`no such file: ${input}`);
   if (statSync(input).isDirectory()) throw new OutputError(`expected a Markdown file, got a folder: ${input}`);
-  const layer: Layer = {};
-  for (const flag of Object.keys(FLAGS)) if (values[flag] !== undefined) layer[flag] = values[flag];
-  if (values["no-section-numbers"]) layer["section-numbers"] = false;
+  const layer: CliLayer = {};
+  for (const flag of Object.keys(FLAGS) as Flag[]) if (values[flag] !== undefined) layer[flag] = values[flag];
+  for (const flag of switches) if (values[`no-${flag}`]) layer[flag] = false;
 
   const ext = values.typst ? ".typ" : ".pdf";
   const output = resolve(String(values.output ?? join(dirname(input), basename(input, extname(input)) + ext)));
   if (!values.typst) formatOf(output);
+  else if (extname(output).toLowerCase() !== ".typ") throw new OutputError(`--typst writes Typst source: the output must end in .typ, got ${basename(output)}`);
   try {
     accessSync(dirname(output), constants.W_OK);
   } catch {
@@ -90,12 +99,21 @@ async function main(argv: string[]): Promise<number> {
   try {
     ({ warnings } = await compile(result.typst, result.root, output));
   } catch (e) {
-    // A Typst crash inside a drawn diagram shouldn't cost the whole document:
-    // build again with diagrams printed as code.
-    if (!(e instanceof TypstError) || !/panicked/.test(e.message) || values["no-mermaid"]) throw e;
-    console.error("mdpdf: warning: Typst crashed drawing a diagram; diagrams print as code");
-    const plain = await prepare(input, layer, null);
-    ({ warnings } = await compile(plain.typst, plain.root, output));
+    if (!(e instanceof TypstError)) throw e;
+    if (/@preview\/mitex/.test(e.message)) {
+      // LaTeX the pre-check missed shouldn't cost the whole document: build again
+      // with every formula printed as code.
+      console.error(`mdpdf: warning: a formula failed to convert (${e.message.replace(/^.*error: /s, "").trim()}); all maths prints as code`);
+      const plain = await prepare(input, layer, values["no-mermaid"] ? null : mermaidRenderer(), false, true);
+      ({ warnings } = await compile(plain.typst, plain.root, output));
+    } else {
+      // A Typst crash inside a drawn diagram shouldn't cost the whole document:
+      // build again with diagrams printed as code.
+      if (!/panicked/.test(e.message) || values["no-mermaid"]) throw e;
+      console.error("mdpdf: warning: Typst crashed drawing a diagram; diagrams print as code");
+      const plain = await prepare(input, layer, null);
+      ({ warnings } = await compile(plain.typst, plain.root, output));
+    }
   }
   for (const w of warnings) console.error(`typst: ${w}`);
   console.error(`mdpdf: wrote ${output}`);

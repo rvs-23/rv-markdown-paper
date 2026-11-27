@@ -8,6 +8,17 @@ import { resolveOptions } from "../src/options.js";
 const root = new URL("..", import.meta.url);
 
 describe("tokens", () => {
+  // The type-check covers fixed paths; these cover lookups by a name held in a token.
+  it("names that tokens look up by string resolve", () => {
+    const t = loadTokens();
+    const advance = t.fonts.monoAdvanceEm as Record<string, number>;
+    for (const set of ["google", "atkinson"] as const) expect(advance[t.fonts[set].mono], set).toBeGreaterThan(0);
+    for (const paper of Object.values(t.paper)) {
+      for (const ref of JSON.stringify(t).match(/"paper\.\w+"/g) ?? []) expect(paper, ref).toHaveProperty(ref.slice(7, -1));
+    }
+    expect(["short", "hide"]).toContain(t.mermaid.gitGraph.autoIds);
+  });
+
   it("derived files are up to date (run npm run tokens)", () => {
     for (const [file, make] of Object.entries(OUTPUTS)) {
       expect(readFileSync(fileURLToPath(new URL(file, root)), "utf8")).toBe(make());

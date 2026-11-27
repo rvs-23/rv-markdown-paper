@@ -7,9 +7,17 @@ variable axis with fontTools varLib.instancer, rewrites the name table by hand
 STAT), and writes static TTFs plus OFL.txt to fonts/<family-slug>/, then
 metrics.json and coverage.json.
 
-Run: uv run --with fonttools python scripts/build-fonts.py
+Sources come from pinned commits, and every downloaded file is checked against the
+SHA-256 recorded in fonts/sources.json, so a rebuild uses exactly the same inputs.
+To move to newer upstream fonts, change the commits and run with --update-sources.
+
+Run: uv run --with fonttools==4.68.0 python scripts/build-fonts.py
+     MDPDF_FONTS_OUT=/tmp/fonts ... builds elsewhere, to compare with fonts/.
 """
+import hashlib
 import json
+import os
+import sys
 import shutil
 import urllib.parse
 import urllib.request
@@ -19,9 +27,17 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "fonts"
+OUT = Path(os.environ.get("MDPDF_FONTS_OUT", ROOT / "fonts"))
+SOURCES = ROOT / "fonts" / "sources.json"
 CACHE = Path.home() / ".cache" / "rv-md-paper-fonts"
-RAW = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+GOOGLE_FONTS_REV = "c30b221beb0c1da59d563feb91ec8656a1fa972a"
+TYPST_ASSETS_REV = "94dcb990edb36311ef85162baa26e4a8205e0bf0"
+# Instancing output depends on the fontTools version.
+FONTTOOLS = "4.68.0"
+RAW = f"https://raw.githubusercontent.com/google/fonts/{GOOGLE_FONTS_REV}/ofl/"
+UPDATE = "--update-sources" in sys.argv
+recorded = json.loads(SOURCES.read_text())["files"] if SOURCES.exists() and not UPDATE else {}
+seen = {}
 
 WEIGHT_NAMES = {300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold"}
 
@@ -65,23 +81,48 @@ FAMILIES = [
          upright="NotoSansKannada[wdth,wght].ttf", italic=None,
          pins=dict(wdth=100), italic_pins={}, upright_pins={},
          styles=[(400, False), (500, False), (600, False)], mono=False),
+    # After Noto Sans Symbols 2: emoji such as 🚩 ✅ ❌ in one ink colour (no colour emoji).
+    dict(family="Noto Emoji", slug="noto-emoji", folder="notoemoji",
+         upright="NotoEmoji[wght].ttf", italic=None,
+         pins={}, italic_pins={}, upright_pins={},
+         styles=[(400, False)], mono=False),
 ]
 # Static fonts copied as-is (already correctly named and weighted).
 STATIC = [
     dict(family="Instrument Serif", slug="instrument-serif", folder="instrumentserif",
          files=["InstrumentSerif-Italic.ttf"]),
     dict(family="Spectral", slug="spectral", folder="spectral", files=["Spectral-LightItalic.ttf"]),
+    # Last in every fallback list: symbols like ❗ ✓ ✗ ⚠ ★ (no colour emoji).
+    dict(family="Noto Sans Symbols 2", slug="noto-sans-symbols-2", folder="notosanssymbols2",
+         files=["NotoSansSymbols2-Regular.ttf"]),
 ]
 
 
-def fetch(folder, name):
-    dest = CACHE / folder / name
+def download(base, folder, name, rev):
+    """A source file, from the cache or the pinned commit, checked against its recorded hash."""
+    # The cache is per commit, so changing a commit never reuses the old files.
+    dest = CACHE / rev[:12] / folder / name
+    key = f"{folder}/{name}"
+    if dest.exists() and key in recorded and sha256(dest) != recorded[key]:
+        dest.unlink()  # A damaged or altered cache file.
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        url = RAW + folder + "/" + urllib.parse.quote(name)
+        url = base + urllib.parse.quote(name)
         print("download", url)
         urllib.request.urlretrieve(url, dest)
+    digest = sha256(dest)
+    if not UPDATE and recorded.get(key) != digest:
+        sys.exit(f"{key}: hash {digest} is not the one in fonts/sources.json; run with --update-sources to accept it")
+    seen[key] = digest
     return dest
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def fetch(folder, name):
+    return download(RAW + folder + "/", folder, name, GOOGLE_FONTS_REV)
 
 
 def set_names(font, family, wght, italic):
@@ -108,7 +149,7 @@ def set_names(font, family, wght, italic):
         name.setName(style, 17, pid, eid, lid)
     os2 = font["OS/2"]
     os2.usWeightClass = wght
-    sel = os2.fsSelection & ~(1 | 32 | 64 | 512 )  # clear italic, bold, regular, WWS
+    sel = os2.fsSelection & ~(1 | 32 | 64 | 512)  # clear italic, bold, regular, oblique
     if italic:
         sel |= 1
     if wght == 700:
@@ -144,8 +185,11 @@ def build_variable(fam):
         style = "Italic" if italic and wght == 400 else WEIGHT_NAMES[wght] + ("Italic" if italic else "")
         out = OUT / fam["slug"] / f"{fam['family'].replace(' ', '')}-{style}.ttf"
         out.parent.mkdir(parents=True, exist_ok=True)
+        # The source's own date, not the build time, so a rebuild gives the same bytes.
+        inst.recalcTimestamp = False
+        inst["head"].modified = font["head"].modified
         inst.save(out)
-        print("wrote", out.relative_to(ROOT))
+        print("wrote", out.relative_to(OUT.parent))
     shutil.copy(fetch(fam["folder"], "OFL.txt"), OUT / fam["slug"] / "OFL.txt")
 
 
@@ -154,7 +198,7 @@ def build_static(fam):
         dest = OUT / fam["slug"] / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(fetch(fam["folder"], name), dest)
-        print("copied", dest.relative_to(ROOT))
+        print("copied", dest.relative_to(OUT.parent))
     shutil.copy(fetch(fam["folder"], "OFL.txt"), OUT / fam["slug"] / "OFL.txt")
 
 
@@ -174,7 +218,7 @@ def build_metrics():
 
 # Typst always embeds these and falls back to them for symbols our fonts lack
 # (♯, ↪, arrows). They count as covered; they are read from the cache, not bundled.
-TYPST_EMBEDDED = "https://raw.githubusercontent.com/typst/typst-assets/main/files/fonts/"
+TYPST_EMBEDDED = f"https://raw.githubusercontent.com/typst/typst-assets/{TYPST_ASSETS_REV}/files/fonts/"
 EMBEDDED = ["DejaVuSansMono.ttf", "NewCMMath-Regular.otf", "NewCM10-Regular.otf", "LibertinusSerif-Regular.otf"]
 
 
@@ -184,10 +228,7 @@ def build_coverage():
     for ttf in sorted(OUT.glob("*/*.ttf")):
         points.update(TTFont(ttf).getBestCmap())
     for name in EMBEDDED:
-        dest = CACHE / "typst-embedded" / name
-        if not dest.exists():
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(TYPST_EMBEDDED + name, dest)
+        dest = download(TYPST_EMBEDDED, "typst-embedded", name, TYPST_ASSETS_REV)
         points.update(TTFont(dest).getBestCmap())
     ranges = []
     for cp in sorted(points):
@@ -200,9 +241,20 @@ def build_coverage():
 
 
 if __name__ == "__main__":
+    import fontTools
+    if fontTools.version != FONTTOOLS:
+        sys.exit(f"fontTools {fontTools.version} found; the fonts are built with {FONTTOOLS}")
     for fam in FAMILIES:
         build_variable(fam)
     for fam in STATIC:
         build_static(fam)
     build_metrics()
     build_coverage()
+    if UPDATE:
+        SOURCES.write_text(json.dumps({
+            "google/fonts": GOOGLE_FONTS_REV,
+            "typst/typst-assets": TYPST_ASSETS_REV,
+            "fonttools": FONTTOOLS,
+            "files": dict(sorted(seen.items())),
+        }, indent=2) + "\n")
+        print("recorded", len(seen), "source hashes in", SOURCES)

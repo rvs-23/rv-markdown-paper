@@ -108,13 +108,32 @@ export interface Drawing { svg: string; pdf?: string }
 export type Renderer = (sources: string[], look: MermaidLook) => Promise<Array<Drawing | null>>;
 
 /** Attach titles and SVGs to every Mermaid block. Without a renderer, blocks print as code. */
-export async function prepareMermaid(tree: Root, render: Renderer | null, look: MermaidLook): Promise<void> {
-  const blocks = mermaidBlocks(tree);
-  if (!blocks.length) return;
-  const parts = blocks.map((b) => splitMermaidTitle(b.value));
-  const drawn = render ? await render(parts.map((p) => p.source), look) : parts.map(() => null);
-  blocks.forEach((b, i) => {
-    const d: MermaidData = { source: parts[i]!.source, title: parts[i]!.title, svg: drawn[i]?.svg, pdf: drawn[i]?.pdf };
-    b.data = d as never;
-  });
+/**
+ * Draws every Mermaid block and attaches the result. Diagrams inside a
+ * `:::landscape` / `:::portrait` run are drawn for that page's column width.
+ *
+ * Args:
+ *   render: The mermaid-cli renderer, or null to print every diagram as code.
+ *   lookFor: The look for diagrams on pages of an orientation; undefined means
+ *     the document's own.
+ */
+export async function prepareMermaid(tree: Root, render: Renderer | null, lookFor: (orient?: "portrait" | "landscape") => MermaidLook): Promise<void> {
+  const groups = new Map<"portrait" | "landscape" | undefined, Code[]>();
+  const walk = (n: Root | RootContent, orient?: "portrait" | "landscape"): void => {
+    if (n.type === "code" && isMermaid(n)) groups.set(orient, [...(groups.get(orient) ?? []), n]);
+    const embedded = n.type === "embed" ? (n as { data?: { tree?: Root } }).data?.tree : undefined;
+    if (embedded) walk(embedded, orient);
+    const name = n.type === "containerDirective" ? (n as unknown as { name: string }).name.toLowerCase() : "";
+    const inner = name === "landscape" || name === "portrait" ? name : orient;
+    if ("children" in n) for (const k of (n as Parent).children as RootContent[]) walk(k, inner);
+  };
+  walk(tree);
+  for (const [orient, blocks] of groups) {
+    const parts = blocks.map((b) => splitMermaidTitle(b.value));
+    const drawn = render ? await render(parts.map((p) => p.source), lookFor(orient)) : parts.map(() => null);
+    blocks.forEach((b, i) => {
+      const d: MermaidData = { source: parts[i]!.source, title: parts[i]!.title, svg: drawn[i]?.svg, pdf: drawn[i]?.pdf };
+      b.data = d as never;
+    });
+  }
 }

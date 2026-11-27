@@ -9,18 +9,28 @@ Two page styles:
 
 Pick one with `type: lesson` in front matter, or `--type lesson`.
 
+Also: landscape pages for wide tables, a contents list, a cover page, a watermark, a header logo, page breaks, cross-references to figures and equations, and symbols and emoji (in one ink colour). See the [how-to guides](docs/how-to.md).
+
 ## Install
 
 You need:
 
 - Node 20 or later (22.12 or later to run the tests)
 - Typst 0.14 or later, on your PATH
-- Optional, for diagrams: mermaid-cli 11 (`mmdc`) and Chrome
+- Optional, for diagrams: mermaid-cli 11 or 12 (`mmdc`) and Chrome
 
 ```sh
 npm install && npm run build
-node bin/mdpdf.js --help    # or `npm link`, then `mdpdf --help`
+node bin/mdpdf.js --help
 ```
+
+To install `mdpdf` as a command without a `node_modules` folder in this one (useful when it lives in iCloud):
+
+```sh
+npm pack --pack-destination /tmp && npm install -g /tmp/rv-md-paper-1.0.0.tgz
+```
+
+Run it again after changing the code.
 
 ## Use
 
@@ -28,6 +38,7 @@ node bin/mdpdf.js --help    # or `npm link`, then `mdpdf --help`
 mdpdf note.md                                  # writes note.pdf beside note.md
 mdpdf lesson.md --type lesson --cue-side right
 mdpdf note.md --page-size A5 --font atkinson -o note-a5.pdf
+mdpdf plan.md --logo brand.png --toc --watermark Draft
 ```
 
 ## Docs

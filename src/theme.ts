@@ -9,9 +9,9 @@ import type { ResolvedOptions } from "./options.js";
 
 export const TOKENS_PATH = fileURLToPath(new URL("../tokens/tokens.json", import.meta.url));
 
-// The token file is the design contract; its shape is checked by tests, not by types.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Tokens = any;
+// The token file is the design contract: its type is the file's own shape, so a
+// renamed or missing token fails the type-check wherever it is read.
+export type Tokens = typeof import("../tokens/tokens.json", { with: { type: "json" } });
 
 export function loadTokens(): Tokens {
   return JSON.parse(readFileSync(TOKENS_PATH, "utf8"));
@@ -42,7 +42,7 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
   const indic = o.lang === "hi" || o.lang === "kn";
   const lead = indic ? tokens.indic.leadingScale : 1;
 
-  const colour = (v: string): string => (v.startsWith("paper.") ? paper[v.slice(6)] : v);
+  const colour = (v: string): string => (v.startsWith("paper.") ? (paper as Record<string, string>)[v.slice(6)]! : v);
   const c: Record<string, Raw> = {
     paper: rgb(paper.base), p7: rgb(paper.p7), p10: rgb(paper.p10), p11: rgb(paper.p11), p21: rgb(paper.p21),
     acc: rgb(colour(accent.acc)), accText: rgb(colour(accent.accText)),
@@ -58,7 +58,7 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     mono: [fonts.mono, ...indicFonts],
     serif: [fonts.serif, fonts.text, ...indicFonts],
     serifWeight: fonts.serifWeight,
-    monoAdvance: tokens.fonts.monoAdvanceEm[fonts.mono],
+    monoAdvance: (tokens.fonts.monoAdvanceEm as Record<string, number>)[fonts.mono]!,
     ascender: fonts.ascender,
     descender: fonts.descender,
   };
@@ -99,6 +99,7 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     h2: sp.h2.map((n: number) => mm(n * ss)), h3: sp.h3.map((n: number) => mm(n * ss)),
     h4: sp.h4.map((n: number) => mm(n * ss)), h5: sp.h5.map((n: number) => mm(n * ss)),
     h6: sp.h6.map((n: number) => mm(n * ss)),
+    signatureAbove: mm(sp.signatureAbove * ss), signatureGap: mm(sp.signatureGap * ss),
     subtitleAbove: mm(sp.subtitleAbove * ss), dateAbove: mm(sp.dateAbove * ss),
     listItem: mm(sp.listItem * ss), listAbove: mm(sp.listAbove * ss),
     rowGap: mm(sp.rowGap * ss), rowGapH3: mm(sp.rowGapH3 * ss),
@@ -130,7 +131,7 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     taskApart: mm(C.task.apart * ss), taskTick: pt(C.task.tick), taskDrop: pt(C.task.drop),
     taskLift: C.task.lift, taskTickPath: C.task.tickPath,
     inlineImageHeight: em(C.inlineImageHeight), captionLinesReserved: C.figure.captionLinesReserved,
-    tableNarrowFrom: C.table.narrowFrom, tableWholeBelow: C.table.wholeBelowRows, tableKeepRows: C.table.keepRows, tableParagraphGap: mm(C.table.paragraphGap * ss),
+    tableNarrowFrom: C.table.narrowFrom, tableWholeBelow: C.table.wholeBelowRows, tableKeepRows: C.table.keepRows, tableFloorSize: pt(C.table.floorSize), tableCardRow: C.table.cardRowShare, tableShrinkTo: C.table.shrinkTo, tableParagraphGap: mm(C.table.paragraphGap * ss),
     footnoteNumberGap: mm(C.footnote.numberGap * ss),
     quoteRule: pt(C.quote.rule), quoteInset: mm(C.quote.inset * ss),
     embedRule: pt(C.embed.rule), embedInset: mm(C.embed.inset * ss), embedLabelGap: mm(C.embed.labelGap * ss),
@@ -142,6 +143,10 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     markPadX: mm(C.mark.padX), inlineCodePadX: mm(C.inlineCodePadX), inlineCodeScale: em(tokens.type.inlineCode.scale),
     inlineMathScale: em(tokens.type.inlineMath.scale),
     keepWithNext: pt(C.keepWithNext * ss),
+    logoHeight: mm(C.logo.height * ss),
+    watermarkSize: pt(C.watermark.size * ts), watermarkAngle: new Raw(`${C.watermark.angle}deg`), watermarkFill: c[C.watermark.tone],
+    kbdStroke: pt(C.kbd.stroke), kbdRadius: pt(C.kbd.radius),
+    tocIndent: mm(C.toc.indent * ss), tocBelow: mm(C.toc.below * ss), coverTitleAt: C.cover.titleAt,
   };
 
   // Callout looks resolve to colours here; `code` none means inline code sets plain.
@@ -150,10 +155,12 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     looks[look] = Object.fromEntries(Object.entries(roles).map(([k, v]) => [k, v === null ? null : c[v] ?? null]));
   }
   const label = (k: string) => labelFor(tokens, o.lang, k, true);
+  const land = o.orientation === "landscape";
 
   return {
     type: o.type,
     cueSide: o.cueSide,
+    orientation: o.orientation,
     lang: o.lang,
     devanagariScale: em(tokens.indic.devanagariScale),
     strongWeight: tokens.type.strongWeight,
@@ -164,32 +171,41 @@ export function resolveTheme(tokens: Tokens, o: ResolvedOptions): Theme {
     t,
     s,
     page: {
-      width: mm(page.width), height: mm(page.height), top: mm(page.top), side: mm(page.side),
+      // A landscape document swaps the sheet's sides; margins stay the same.
+      width: mm(land ? page.height : page.width), height: mm(land ? page.width : page.height),
+      top: mm(page.top), side: mm(page.side),
       headerTop: mm(page.headerTop), footerBottom: mm(page.footerBottom), footerGap: mm(page.footerGap),
-      textWidth: mm(page.textWidth),
+      textWidth: mm(textWidthMm(tokens, o.pageSize, o.orientation)),
       // Body column width, used to measure blocks for keep-whole decisions.
-      bodyWidth: mm(bodyWidthMm(tokens, o)),
+      bodyWidth: mm(bodyWidthMm(tokens, o, o.orientation)),
     },
     lesson: lessonT,
     comp,
     looks,
     glyphs: tokens.glyphs,
-    labels: { figure: label("figure"), continued: label("continued") },
+    labels: { figure: label("figure"), continued: label("continued"), contents: label("contents") },
   };
+}
+
+/** Width of the body column in mm: the text width, less the cue column and gutter in a lesson. */
+export function bodyWidthMm(tokens: Tokens, o: Pick<ResolvedOptions, "type" | "pageSize">, orient: "portrait" | "landscape" = "portrait"): number {
+  const page = tokens.page[o.pageSize];
+  const text = orient === "landscape" ? textWidthMm(tokens, o.pageSize, orient) : page.textWidth;
+  return o.type === "lesson" ? text - page.cue - page.gutter : text;
+}
+
+/** Text width in mm: the token value in portrait; in landscape, the page height less both side margins. */
+export function textWidthMm(tokens: Tokens, size: ResolvedOptions["pageSize"], orient: "portrait" | "landscape"): number {
+  const page = tokens.page[size];
+  return orient === "landscape" ? page.height - 2 * page.side : page.textWidth;
 }
 
 /**
  * Labels for callouts and lesson parts, in the document's script. Callout labels
  * print in capitals; `asWritten` keeps the English label's own case ("Fig.").
  */
-/** Width of the body column in mm: the text width, less the cue column and gutter in a lesson. */
-export function bodyWidthMm(tokens: Tokens, o: Pick<ResolvedOptions, "type" | "pageSize">): number {
-  const page = tokens.page[o.pageSize];
-  return o.type === "lesson" ? page.textWidth - page.cue - page.gutter : page.textWidth;
-}
-
 export function labelFor(tokens: Tokens, lang: string, key: string, asWritten = false): string {
-  const table = tokens.indic.labels[lang] as Record<string, string> | undefined;
+  const table = (tokens.indic.labels as Record<string, Record<string, string>>)[lang];
   const local = table?.[key.toLowerCase()];
   if (local) return local;
   const english = (tokens.labels as Record<string, string>)[key] ?? key;

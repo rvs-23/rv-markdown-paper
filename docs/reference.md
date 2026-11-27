@@ -19,9 +19,14 @@ There are two page styles. `default` sets a plain Obsidian note in one column. `
 | `--page-size` | `A4`, `A5` (any case) | `A4` | `page-size` |
 | `--cue-side` | `left`, `right` (lessons only) | `left` | `cue-side` |
 | `--section-numbers` | switch | off | `section-numbers` |
-| `--no-section-numbers` | switch, CLI only | none | none |
+| `--no-section-numbers`, `--no-toc`, `--no-cover` | switch, CLI only | none | none |
 | `--author` | text | none | `author` |
 | `--lang` | `en`, `hi`, `kn` | `en` | `lang` |
+| `--orientation` | `portrait`, `landscape` | `portrait` | `orientation` |
+| `--toc` | switch | off | `toc` |
+| `--cover` | switch | off | `cover` |
+| `--watermark` | text | none | `watermark` |
+| `--logo` | image path | none | `logo` |
 | `-o`, `--output` | path ending `.pdf`, `.png` or `.svg` | input name + `.pdf`, beside the input | none |
 | `--typst` | switch | off | none |
 | `--no-mermaid` | switch | off | none |
@@ -31,8 +36,8 @@ There are two page styles. `default` sets a plain Obsidian note in one column. `
 Notes:
 
 - `--accent auto` pairs with the paper: parchment with vermilion, glacier with prussian, platinum with graphite.
-- `--section-numbers` takes no value. `--no-section-numbers` forces it off, even when front matter turns it on.
-- `--typst` writes the generated Typst source to `<input name>.typ`, or to `-o`. The extension of `-o` is not checked in this mode.
+- `--section-numbers`, `--toc` and `--cover` take no value. Each has a `--no-` form that forces it off, even when front matter turns it on.
+- `--typst` writes the generated Typst source to `<input name>.typ`, or to `-o`, which must then end in `.typ`.
 - Enum values are case-insensitive, except that `page-size` is upper-cased.
 - Boolean front matter accepts `true`, `false`, `on`, `off`, `yes`, `no`, `1`, `0`. An empty value (`section-numbers:` with nothing after it) counts as on.
 
@@ -40,7 +45,7 @@ Notes:
 
 For each option: an explicit CLI flag, then front matter, then the default.
 
-A front matter `type` other than `default`, `lesson` or their aliases is ignored and the default applies, because Obsidian notes use `type` for their own purposes. Every other bad front matter value is an error. So is a bad CLI value.
+A front matter `type` other than `default`, `lesson` or their aliases is ignored and the default applies, because Obsidian notes use `type` for their own purposes. A list where text is expected (Obsidian's multi-value properties) is joined with commas; any other list or map there is ignored with a warning. Every other bad front matter value is an error. So is a bad CLI value.
 
 ## Front matter
 
@@ -48,12 +53,12 @@ YAML between `---` lines on the first lines of the file. An empty block is valid
 
 | Key | Effect |
 |---|---|
-| `type`, `paper-bg`, `accent`, `font`, `page-size`, `cue-side`, `section-numbers`, `author`, `lang` | Same as the flag of the same name. |
+| `type`, `paper-bg`, `accent`, `font`, `page-size`, `cue-side`, `section-numbers`, `author`, `lang`, `orientation`, `toc`, `cover`, `watermark`, `logo` | Same as the flag of the same name. |
 | `title` | The title, when the note has no leading `#` heading. |
 | `subtitle` | Serif line under the title. |
-| `date` | Printed under the title. A date such as `2026-11-02` prints as `2 November 2026`. Anything else prints as written. |
+| `date` | Printed under the title. A date such as `2026-11-02`, alone, prints as `2 November 2026`. Anything else, including a date with more after it, prints as written. |
 | `locator` | Header text, top left. Default: the note's parent folder name. |
-| `series` | Footer text, bottom left. Default: the vault name. |
+| `series` | Footer text, bottom left. Default: the vault name. Outside a vault it is left out unless `locator` is set, so the folder name doesn't print twice. |
 
 The vault is the nearest parent folder that holds `.obsidian`. With none, it is the note's own folder.
 
@@ -73,7 +78,7 @@ The vault is the nearest parent folder that holds `.obsidian`. With none, it is 
 | `.png` | One file per page, `out.png` becomes `out-1.png`, `out-2.png`. 144 ppi. |
 | `.svg` | One file per page, same naming. |
 
-Output is deterministic: same input, same bytes. See [Explanation](explanation.md).
+Output is deterministic: same input, same bytes, given the same Typst version (and mermaid-cli and Chrome versions for diagrams). See [Explanation](explanation.md).
 
 ## Exit codes
 
@@ -106,7 +111,11 @@ Warnings go to stderr, prefixed `mdpdf: warning:` or `typst:`. They do not chang
 | `*italic*` | Italic. For `hi` and `kn`, weight 500. |
 | `~~strike~~` | Struck, grey. Two tildes only. |
 | `` `code` `` | Mono, on a tone darker than the surface. No background in captions, cues, answers and the summary. |
-| `<br>` | Line break. Other HTML is dropped with a warning naming the tag. Closing tags and `<!-- comments -->` drop without one. |
+| `<br>` | Line break. |
+| `<sup>`, `<sub>` | Superscript, subscript. |
+| `<u>` | Underlined, like a link's underline. |
+| `<kbd>` | Mono, in a hairline box. |
+| Other HTML | Inline: the tag is dropped and its text kept, with a warning naming the tag. A block of HTML on lines of its own (`<details>`, `<center>…</center>`) is dropped with its text, with a warning. Closing tags and `<!-- comments -->` drop without one. |
 | `---` | Short centred rule. |
 | `> quote` | Left rule, softer ink. |
 
@@ -117,7 +126,7 @@ Warnings go to stderr, prefixed `mdpdf: warning:` or `typst:`. They do not chang
 
 ### Tables
 
-GFM tables with column alignment. Column widths follow content length. A body cell, outside the first column, that holds only digits, spaces and `: · . , % × x + - −` sets in mono. Tables with more than five columns use a smaller size. Header cells set as small caps labels, and a long label wraps at its spaces rather than widening its column.
+GFM tables with column alignment. Column widths follow content length. A body cell, outside the first column, that holds only digits, spaces and `: · . , % × x + - − – ₹ $ € £ ( ) / ~ ≈`, plus the units L, K, M, B, Cr, Mn, Bn, lakh and crore, sets in mono. Tables with more than five columns use a smaller size. Header cells set as small caps labels, and a long label wraps at its spaces rather than widening its column.
 
 ### Code
 
@@ -145,13 +154,15 @@ A paragraph that holds only an image, `![caption](path)` or `![[path]]`, becomes
 - A figure never exceeds the page height. It scales down to fit.
 - Formats: PNG, JPEG, GIF, SVG, WebP.
 - An image in a line of text sets 1 em tall, with no caption.
-- Not found: `↳ target` in grey, plus a warning. Remote URL, or a damaged or truncated image file: same.
+- Not found: `↳ target` in grey, plus a warning. Remote URL, or a damaged or truncated image file (PNG, GIF and WebP are checked block by block and JPEG up to its image data; an SVG must be well-formed XML with an `svg` root in the SVG namespace): same. So is an image that passes those checks but that Typst still can't decode, such as an SVG with an unquoted attribute or no size: each image is drawn once before the note builds.
 
 ### Maths
 
 `$x^2$` inline and `$$x^2$$` display, in LaTeX through the vendored mitex package. Display maths is centred and numbered `(1)`, `(2)`. `$$` on one line, alone in its paragraph, is display maths.
 
 A `$` is not maths when whitespace follows the opening one, whitespace precedes the closing one, or a digit follows the closing one. `$5 and $10` prints as text.
+
+A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. Maths that mitex would fail on (an unknown command, unbalanced braces) prints as code with a warning; comments are not checked.
 
 ### Mermaid
 
@@ -196,6 +207,9 @@ A space after `:::` is accepted. Directive names:
 - Any callout type, such as `:::tip` or `:::warning`, makes that callout. The bracket text is the title.
 - `:::margin` is a cue in a lesson, and a quiet aside in the default type. `:::margin[Term]` leads the note with **Term**, as writing `**Term**` first would.
 - `:::summary` is the summary band in a lesson.
+- `:::signature` is a sign-off. Its last line is the name, set in the serif italic like a signature; any lines before it (`Warm regards,`) print as body text above it. Formatting on the name is dropped. It stays whole on one page.
+- `:::signature` is a sign-off. Its last line is the name, set in the serif italic like a signature; the lines before it (`Warm regards,`) print as body text above it. Formatting on the name is dropped. It stays whole on one page.
+- `:::landscape` and `:::portrait` print their body on pages of that orientation; see [Page orientation](#page-orientation).
 - Any other name prints its body with no wrapper.
 
 Inline and one-line forms such as `5:45` stay plain text.
@@ -220,11 +234,43 @@ A note embed prints in a block with a left rule and the note's name (and heading
 
 ### Footnotes and links
 
-- `[^1]` with `[^1]: text` prints a page footnote, numbered by position. A second reference to the same note points back to the first. An undefined reference prints as written.
+- `[^1]` with `[^1]: text` prints a page footnote, numbered by position. One cited in a table header prints once, even when the header repeats on later pages or the table sets as cards. A second reference to the same note points back to the first. Two markers side by side get a comma between them, so notes 1 and 2 never read as 12. An undefined reference prints as written.
 - Two footnote markers in a row print with a comma between them (¹,²).
-- `[text](url)` prints underlined text and the URL as a footnote, without `https://`. `[text]()` prints the text alone.
+- `[text](url)` prints underlined text and the URL as a footnote, without `https://` or a trailing `/`. `[text]()` prints the text alone.
 - Reference links and images, `[text][ref]`, `[ref][]`, `[ref]` and `![alt][ref]`, use the note's `[ref]: url` definitions and print as their inline forms.
-- A bare URL, or a link whose text is its URL, prints in mono, with no footnote. So does `mailto:`.
+- A bare URL, or a link whose text is its URL (or its address, for `mailto:`), prints in mono, with no footnote. Other `mailto:` links get the address as their footnote.
+
+### Cross-references
+
+- `{#fig:name}` after an image (`![Cap](x.png){#fig:name}`, `![[x.png]]{#fig:name}` or the reference form `![Cap][ref]{#fig:name}`) or `{#eq:name}` after display maths (`$$…$$ {#eq:name}`) names it. Ids work inside callouts, quotes and lists too.
+- `[@fig:name]` prints `Fig. 1`; `[@eq:name]` prints `(1)`. The reference may come before or after its target.
+- A reference to a name that doesn't exist prints as written, `[@fig:name]`, with a warning. A name used twice keeps the first, with a warning.
+
+### Page breaks
+
+- `\newpage` alone on a line, or `<div style="page-break-after: always"></div>`, starts a new page.
+- `{.pagebreak}` after a `##` to `######` heading (`## Checklist {.pagebreak}`) starts that section on a new page. On the title it is ignored.
+- Inside a callout, list, quote, embed, margin note, summary band or a numbered step's body, a page break is ignored.
+
+### Symbols
+
+Symbols such as ❗ ✓ ✗ ⚠ ★ ☐ ☑ and emoji such as 🚩 ✅ ❌ print in the text's own ink colour. Each fallback list ends with Typst's built-in DejaVu Sans Mono and New Computer Modern Math, then the bundled Noto Sans Symbols 2 and Noto Emoji, so a symbol prints from the first of these that has it (✓ ✗ ⚠ come from DejaVu). Colour emoji are not supported.
+
+## Page orientation
+
+- `--orientation landscape` sets every page landscape. Margins stay the same and the text column takes the extra width; a lesson keeps its cue column, and the body column widens.
+- `{.landscape}` (or `{.portrait}`) after a top-level `##` to `######` heading prints that section, up to the next heading of the same or higher level, on pages of that orientation. A `---` just before the section is dropped, since the section starts a page.
+- A `:::landscape … :::` (or `:::portrait`) container does the same for any content.
+- That content starts a new page. The page after it returns to the document's orientation. A run longer than a page continues on pages of the same orientation.
+- The header, footer and folio follow each page's orientation, and page numbers run on in sequence.
+- Tables, code and diagrams fit the width of the page they sit on, and figures and kept-whole blocks fit its height. A wide table that doesn't fit in portrait gets a landscape page automatically (see [Pagination](#pagination)). Inside a callout, list or other container, `:::landscape` prints its content in place.
+
+## Contents, cover, watermark and logo
+
+- `--toc` prints a contents list after the title: each `##`, and indented beneath it each `###`, with its page number. Headings inside callouts, lists and embeds are left out. In a lesson the contents sit before the first row.
+- `--cover` prints the title, subtitle, date and author alone on a first page, with no header or footer. Numbering starts at 1 on the page after it. Without a title it is ignored, with a warning.
+- `--watermark Draft` prints large, light text diagonally across every page, the cover included, under the text.
+- `--logo brand.png` prints the image top right, centred on the header line, 7 mm tall. A `--logo` path is read from anywhere, relative to the working folder. A front matter `logo:` resolves like an embed: next to the note, then from the vault root, then by name. A missing or unreadable file warns and prints no logo.
 
 ## Lesson structure
 
@@ -258,10 +304,14 @@ In the default type there is no grid: `:::margin` is an aside and a summary is a
 - Headings keep with the next block. So does a paragraph that is only bold text (`**hogu**`), or a line of up to 300 characters ending in a colon. If under 64 pt remain (51 pt on A5), the heading moves to the next page. Inside callouts, embeds and lists, a heading does not move.
 - A lesson row needs room for its whole cue; a question row stays whole.
 - A `---` just before a heading moves with it and is dropped when the heading starts a page. Any other `---` that lands at a page top is not drawn. In a lesson, a `---` closing a section is dropped: the next section's hairline marks the break.
-- Callouts, figures, summary bands and code blocks under 12 lines move whole to the next page rather than split. A callout taller than a page splits.
+- Callouts, figures, summary bands and code blocks under 12 lines move whole to the next page rather than split. A block taller than a page splits where it starts, since moving it would only leave a gap.
 - Code of 12 lines or more splits across pages. Each new page repeats the strip, with `continued` (or `· continued` after a title).
 - A figure taller than a page scales down.
 - Footnotes sit at the foot of the page that cites them.
+- A table's longest words may take at most 80% of the width; past that its text shrinks, down to 6.5 pt, so the wordiest columns get the rest.
+- A table that can't be read in portrait (its words don't fit even at 6.5 pt, or a row would be taller than 90% of a page) moves to a landscape page of its own if it fits there, taking the heading and intro line just before it. The page after it returns to portrait. Inside callouts, lists and lessons no page can start, so this step is skipped.
+- A table that doesn't fit in landscape either prints as one card per row: the row's name in bold, then each header beside its cell. A single row taller than a page prints as a card on its own, and the table resumes after it with its header.
+- A paragraph of up to 300 characters straight before a table introduces it and stays on the table's page.
 - A table with fewer than 9 body rows moves whole to the next page. A longer one starts only where its header and first 3 rows fit, then breaks between rows, and the header repeats.
 
 ## Design tokens

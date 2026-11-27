@@ -10,6 +10,7 @@ export type FontSet = "google" | "atkinson";
 export type PageSize = "A4" | "A5";
 export type CueSide = "left" | "right";
 export type Lang = "en" | "hi" | "kn";
+export type Orientation = "portrait" | "landscape";
 
 export interface Options {
   type: DocType;
@@ -21,6 +22,12 @@ export interface Options {
   sectionNumbers: boolean;
   author: string | undefined;
   lang: Lang;
+  orientation: Orientation;
+  toc: boolean;
+  cover: boolean;
+  watermark: string | undefined;
+  /** Image file for the header, resolved like an embed (relative to the note, then the vault). */
+  logo: string | undefined;
 }
 
 /** Options after `auto` is resolved to a concrete accent. */
@@ -34,7 +41,7 @@ type Spec =
   | { kind: "text"; key: keyof Options };
 
 /** Flag name (kebab case, as typed on the CLI and in front matter) to its spec. */
-export const FLAGS: Record<string, Spec> = {
+export const FLAGS = {
   type: { kind: "enum", key: "type", values: ["default", "lesson"], def: "default" },
   "paper-bg": { kind: "enum", key: "paperBg", values: ["parchment", "glacier", "platinum"], def: "parchment" },
   accent: { kind: "enum", key: "accent", values: ["auto", "vermilion", "prussian", "graphite"], def: "auto" },
@@ -44,7 +51,15 @@ export const FLAGS: Record<string, Spec> = {
   "section-numbers": { kind: "bool", key: "sectionNumbers", def: false },
   author: { kind: "text", key: "author" },
   lang: { kind: "enum", key: "lang", values: ["en", "hi", "kn"], def: "en" },
-};
+  orientation: { kind: "enum", key: "orientation", values: ["portrait", "landscape"], def: "portrait" },
+  toc: { kind: "bool", key: "toc", def: false },
+  cover: { kind: "bool", key: "cover", def: false },
+  watermark: { kind: "text", key: "watermark" },
+  logo: { kind: "text", key: "logo" },
+} satisfies Record<string, Spec>;
+
+/** A flag name, as typed on the CLI and in front matter. */
+export type Flag = keyof typeof FLAGS;
 
 const PAIR = tokens.accentPair as Record<Paper, AccentName>;
 
@@ -56,6 +71,9 @@ export class OptionError extends Error {}
 
 /** A raw layer: flag name → value as given (string from the CLI, any YAML scalar from front matter). */
 export type Layer = Record<string, unknown>;
+
+/** The CLI layer: only real flag names, so a misspelt key fails the typecheck instead of being ignored. */
+export type CliLayer = Partial<Record<Flag, unknown>>;
 
 const scalar = (v: unknown): v is string | number | boolean => ["string", "number", "boolean"].includes(typeof v);
 
@@ -89,7 +107,7 @@ function coerce(spec: Spec, raw: unknown, name: string, flag: string, warn?: str
  * Merge layers per flag. Front matter `type:` is lenient because Obsidian notes use
  * it for their own purposes; any other bad value is an error naming its layer.
  */
-export function resolveOptions(cli: Layer, frontMatter: Layer, warnings?: string[]): ResolvedOptions {
+export function resolveOptions(cli: CliLayer, frontMatter: Layer, warnings?: string[]): ResolvedOptions {
   const out: Record<string, unknown> = {};
   for (const [flag, spec] of Object.entries(FLAGS)) {
     let value: unknown = spec.kind === "text" ? undefined : spec.def;
@@ -104,7 +122,7 @@ export function resolveOptions(cli: Layer, frontMatter: Layer, warnings?: string
         value = coerce(spec, fm, `front matter ${flag}`, flag, warnings ?? []);
       }
     }
-    const c = cli[flag];
+    const c = cli[flag as Flag];
     if (c !== undefined) value = coerce(spec, c, `--${flag}`, flag);
     out[spec.key] = value;
   }

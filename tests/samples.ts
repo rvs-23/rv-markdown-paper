@@ -14,6 +14,7 @@ export const SAMPLES: Record<string, string> = {
   components: join(ROOT, "tests", "fixtures", "vault", "notes", "components.md"),
   "mermaid-all": join(ROOT, "tests", "fixtures", "mermaid-all.md"),
   "mermaid-hostile": join(ROOT, "tests", "fixtures", "mermaid-hostile.md"),
+  features: join(ROOT, "tests", "fixtures", "features.md"),
 };
 
 /** Every flag value, each changed alone against the defaults. */

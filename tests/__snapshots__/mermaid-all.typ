@@ -2,6 +2,7 @@
 #let theme = (
   type: "default",
   cueSide: "left",
+  orientation: "portrait",
   lang: "en",
   devanagariScale: 1.1em,
   strongWeight: 600,
@@ -23,11 +24,11 @@
     k4: rgb("#8B8E97"),
   ),
   f: (
-    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
+    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
     serifWeight: 400,
     monoAdvance: 0.6,
     ascender: 0.966,
@@ -394,6 +395,16 @@
       caps: false,
       italic: false,
     ),
+    signature: (
+      size: 20pt,
+      leading: 24pt,
+      weight: 400,
+      tracking: 0em,
+      fill: rgb("#2A2D36"),
+      font: "serif",
+      caps: false,
+      italic: true,
+    ),
   ),
   s: (
     paragraph: 3mm,
@@ -405,6 +416,8 @@
     h4: (5mm, 1.5mm),
     h5: (4mm, 1mm),
     h6: (4mm, 1mm),
+    signatureAbove: 9mm,
+    signatureGap: 1.5mm,
     subtitleAbove: 1mm,
     dateAbove: 2mm,
     listItem: 1.2mm,
@@ -474,6 +487,9 @@
     tableNarrowFrom: 6,
     tableWholeBelow: 9,
     tableKeepRows: 3,
+    tableFloorSize: 6.5pt,
+    tableCardRow: 0.9,
+    tableShrinkTo: 0.8,
     tableParagraphGap: 1mm,
     footnoteNumberGap: 1.2mm,
     quoteRule: 0.75pt,
@@ -496,6 +512,15 @@
     inlineCodeScale: 0.86em,
     inlineMathScale: 1.05em,
     keepWithNext: 64pt,
+    logoHeight: 7mm,
+    watermarkSize: 110pt,
+    watermarkAngle: -30deg,
+    watermarkFill: rgb("#DAD4C5"),
+    kbdStroke: 0.5pt,
+    kbdRadius: 1.5pt,
+    tocIndent: 6mm,
+    tocBelow: 6mm,
+    coverTitleAt: 0.38,
   ),
   looks: (
     neutral: (
@@ -539,40 +564,42 @@
   labels: (
     figure: "Fig.",
     continued: "continued",
+    contents: "contents",
   ),
 )
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in) = make(theme)
-#show: mdpdf.with(locator: [Fixtures \/ Mermaid], series: [rv\-md\-paper tests], author: none)
+#let chrome = (locator: [Fixtures \/ Mermaid], series: [rv\-md\-paper tests], author: none, watermark: none, logo: none, logo-format: none, cover: false)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#show: mdpdf
 #title-block([Mermaid diagrams], subtitle: [Every Mermaid diagram type the renderer styles, using the examples from the design's component pages], date: none)
 
-#sec-heading(2, num: none, keep: true)[Flowchart]
+#sec-heading(2, num: none, keep: true, toc: [Flowchart])[Flowchart]
 
-#code-block(1, "flowchart LR\n  A[orders<br>24 M rows] -->|shuffle 1| B[partial<br>≤ 16 per key]\n  B -->|shuffle 2| C[totals<br>1 per key]:::accent", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(1, "---\ntitle: Two-pass aggregation with a salted key.\n---\nflowchart LR\n  A[orders<br>24 M rows] -->|shuffle 1| B[partial<br>≤ 16 per key]\n  B -->|shuffle 2| C[totals<br>1 per key]:::accent", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Sequence]
+#sec-heading(2, num: none, keep: true, toc: [Sequence])[Sequence]
 
-#code-block(2, "sequenceDiagram\n  Driver->>Exec 1: launch task 116\n  Driver->>Exec 7: launch task 117\n  Exec 1-->>Driver: done · 4 s\n  Note over Exec 7: spills 9.1 GB\n  Exec 7-->>Driver: done · 41 min", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(2, "---\ntitle: \"One stage, two executors: the skewed task reports back forty minutes late.\"\n---\nsequenceDiagram\n  Driver->>Exec 1: launch task 116\n  Driver->>Exec 7: launch task 117\n  Exec 1-->>Driver: done · 4 s\n  Note over Exec 7: spills 9.1 GB\n  Exec 7-->>Driver: done · 41 min", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Class]
+#sec-heading(2, num: none, keep: true, toc: [Class])[Class]
 
-#code-block(3, "classDiagram\n  SkewReport \"1\" *-- \"*\" PartitionStats : measures\n  class SkewReport {\n    +df: DataFrame\n    +key: str\n    +ratio() float\n    +hot_keys(n) list\n  }\n  class PartitionStats {\n    +pid: int\n    +rows: int\n    +spill_bytes: int\n    +share() float\n  }", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(3, "---\ntitle: The report owns one stats record per partition.\n---\nclassDiagram\n  SkewReport \"1\" *-- \"*\" PartitionStats : measures\n  class SkewReport {\n    +df: DataFrame\n    +key: str\n    +ratio() float\n    +hot_keys(n) list\n  }\n  class PartitionStats {\n    +pid: int\n    +rows: int\n    +spill_bytes: int\n    +share() float\n  }", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Gantt]
+#sec-heading(2, num: none, keep: true, toc: [Gantt])[Gantt]
 
-#code-block(4, "gantt\n  dateFormat YYYY-MM-DD\n  axisFormat %-d %b\n  section Diagnose\n  Measure skew    :done, m1, 2026-03-03, 1d\n  Read task table :done, m2, 2026-03-03, 2d\n  section Fix\n  Enable AQE      :done, f1, 2026-03-05, 1d\n  Broadcast       :active, f2, 2026-03-06, 2d\n  Salt orders     :crit, f3, 2026-03-07, 3d\n  section Verify\n  Compare totals  :v1, 2026-03-08, 3d", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(4, "---\ntitle: Fix plan for the March job; salting is on the critical path.\n---\ngantt\n  dateFormat YYYY-MM-DD\n  axisFormat %-d %b\n  section Diagnose\n  Measure skew    :done, m1, 2026-03-03, 1d\n  Read task table :done, m2, 2026-03-03, 2d\n  section Fix\n  Enable AQE      :done, f1, 2026-03-05, 1d\n  Broadcast       :active, f2, 2026-03-06, 2d\n  Salt orders     :crit, f3, 2026-03-07, 3d\n  section Verify\n  Compare totals  :v1, 2026-03-08, 3d", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Pie]
+#sec-heading(2, num: none, keep: true, toc: [Pie])[Pie]
 
-#code-block(5, "pie\n  \"Spill to disk\" : 45\n  \"Shuffle read\" : 30\n  \"Compute\" : 17\n  \"Garbage collection\" : 8", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(5, "---\ntitle: Where task 117’s forty-one minutes went.\n---\npie\n  \"Spill to disk\" : 45\n  \"Shuffle read\" : 30\n  \"Compute\" : 17\n  \"Garbage collection\" : 8", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Timeline]
+#sec-heading(2, num: none, keep: true, toc: [Timeline])[Timeline]
 
-#code-block(6, "timeline\n  09#58;00 : Job starts on 200 partitions\n  09#58;04 : 199 of 200 tasks done\n  09#58;45 : Task 117 finishes after spilling 9.1 GB\n  10#58;30 : Re-run with AQE in 6 minutes", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(6, "---\ntitle: The incident on 4 March.\n---\ntimeline\n  09#58;00 : Job starts on 200 partitions\n  09#58;04 : 199 of 200 tasks done\n  09#58;45 : Task 117 finishes after spilling 9.1 GB\n  10#58;30 : Re-run with AQE in 6 minutes", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Mindmap]
+#sec-heading(2, num: none, keep: true, toc: [Mindmap])[Mindmap]
 
-#code-block(7, "mindmap\n  root[Partition skew]\n    Symptoms\n      one slow task\n      spill on one node\n    Measure\n      max over mean\n      task table\n    Fixes\n      AQE, broadcast\n      salting\n    Checks\n      totals match\n      max under 3×", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(7, "---\ntitle: The note at a glance.\n---\nmindmap\n  root[Partition skew]\n    Symptoms\n      one slow task\n      spill on one node\n    Measure\n      max over mean\n      task table\n    Fixes\n      AQE, broadcast\n      salting\n    Checks\n      totals match\n      max under 3×", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Git graph]
+#sec-heading(2, num: none, keep: true, toc: [Git graph])[Git graph]
 
-#code-block(8, "gitGraph\n  commit id: \"a1f3\"\n  commit id: \"c27e\"\n  branch fix/aqe\n  commit id: \"b31c\"\n  commit id: \"b44d\"\n  checkout main\n  merge fix/aqe id: \"e90b\"\n  branch fix/salt\n  commit id: \"d5a0\"\n  checkout main\n  merge fix/salt id: \"f412\"", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(8, "---\ntitle: Two fix branches merged back into main.\n---\ngitGraph\n  commit id: \"a1f3\"\n  commit id: \"c27e\"\n  branch fix/aqe\n  commit id: \"b31c\"\n  commit id: \"b44d\"\n  checkout main\n  merge fix/aqe id: \"e90b\"\n  branch fix/salt\n  commit id: \"d5a0\"\n  checkout main\n  merge fix/salt id: \"f412\"", lang: "text", label: "MERMAID", title: none, cont: ())

@@ -240,9 +240,6 @@ export function mermaidConfig(look: MermaidLook): Record<string, unknown> {
   return {
     theme: "base",
     look: "classic",
-    // Mermaid 12 lays graphs out with ELK by default; its wider spacing shrinks text
-    // well below design size. Dagre is what the sizes and rewrites are tuned for.
-    layout: "dagre",
     htmlLabels: false,
     securityLevel: "strict",
     // Keys a diagram's `%%{init}%%` or front matter `config` may not override: the
@@ -348,6 +345,12 @@ export function mermaidConfig(look: MermaidLook): Record<string, unknown> {
       rankSpacing: mm(fc.rankSpacing),
       diagramPadding: fc.diagramPaddingPx,
       wrappingWidth: mm(fc.wrappingWidth),
+      // Mermaid 12 widens every short label to 120 px by default; nodes fit their text.
+      minNodeWidth: 0,
+      // Mermaid 12 lays graphs out with ELK by default, which spreads them wider; the
+      // sizes and rewrites here are tuned for Dagre. Set per diagram: a global layout
+      // would also turn the radial mindmap into a flat tree.
+      layout: "dagre",
     },
     sequence: {
       useMaxWidth: false,
@@ -372,7 +375,7 @@ export function mermaidConfig(look: MermaidLook): Record<string, unknown> {
       noteFontSize: z.small,
       noteFontWeight: sq.noteWeight,
     },
-    class: { useMaxWidth: false, htmlLabels: false, padding: mm(look.class.padding), diagramPadding: look.class.diagramPaddingPx },
+    class: { useMaxWidth: false, htmlLabels: false, padding: mm(look.class.padding), diagramPadding: look.class.diagramPaddingPx, layout: "dagre" },
     gantt: {
       useMaxWidth: false,
       // Laid out at the column's width when that is narrower, rather than drawn wide and shrunk.

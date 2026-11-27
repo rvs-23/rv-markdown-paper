@@ -2,6 +2,7 @@
 #let theme = (
   type: "default",
   cueSide: "left",
+  orientation: "portrait",
   lang: "en",
   devanagariScale: 1.1em,
   strongWeight: 600,
@@ -23,11 +24,11 @@
     k4: rgb("#8B8E97"),
   ),
   f: (
-    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
+    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
     serifWeight: 400,
     monoAdvance: 0.6,
     ascender: 0.966,
@@ -394,6 +395,16 @@
       caps: false,
       italic: false,
     ),
+    signature: (
+      size: 20pt,
+      leading: 24pt,
+      weight: 400,
+      tracking: 0em,
+      fill: rgb("#2A2D36"),
+      font: "serif",
+      caps: false,
+      italic: true,
+    ),
   ),
   s: (
     paragraph: 3mm,
@@ -405,6 +416,8 @@
     h4: (5mm, 1.5mm),
     h5: (4mm, 1mm),
     h6: (4mm, 1mm),
+    signatureAbove: 9mm,
+    signatureGap: 1.5mm,
     subtitleAbove: 1mm,
     dateAbove: 2mm,
     listItem: 1.2mm,
@@ -474,6 +487,9 @@
     tableNarrowFrom: 6,
     tableWholeBelow: 9,
     tableKeepRows: 3,
+    tableFloorSize: 6.5pt,
+    tableCardRow: 0.9,
+    tableShrinkTo: 0.8,
     tableParagraphGap: 1mm,
     footnoteNumberGap: 1.2mm,
     quoteRule: 0.75pt,
@@ -496,6 +512,15 @@
     inlineCodeScale: 0.86em,
     inlineMathScale: 1.05em,
     keepWithNext: 64pt,
+    logoHeight: 7mm,
+    watermarkSize: 110pt,
+    watermarkAngle: -30deg,
+    watermarkFill: rgb("#DAD4C5"),
+    kbdStroke: 0.5pt,
+    kbdRadius: 1.5pt,
+    tocIndent: 6mm,
+    tocBelow: 6mm,
+    coverTitleAt: 0.38,
   ),
   looks: (
     neutral: (
@@ -539,10 +564,12 @@
   labels: (
     figure: "Fig.",
     continued: "continued",
+    contents: "contents",
   ),
 )
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in) = make(theme)
-#show: mdpdf.with(locator: [Spark \/ Performance], series: [Data Engineering Notes], author: none)
+#let chrome = (locator: [Spark \/ Performance], series: [Data Engineering Notes], author: none, watermark: none, logo: none, logo-format: none, cover: false)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#show: mdpdf
 #title-block([Partition skew in Spark], subtitle: [Why one task runs for forty minutes while the other 199 finish in seconds], date: none)
 
 A Spark stage is only as fast as its slowest task\. When one key owns a large share of the rows, the shuffle sends all of them to the same partition, and one executor does the work the cluster was meant to share\. This note collects how I spot skew, how I measure it, and the three fixes I reach for, in the order I try them\.
@@ -551,17 +578,17 @@ A Spark stage is only as fast as its slowest task\. When one key owns a large sh
 Everything here assumes Spark 3\.4 or later with Adaptive Query Execution switched on\. On older versions, skip straight to salting\.
 ]
 
-#sec-heading(2, num: none, keep: true)[How skew shows up]
+#sec-heading(2, num: none, keep: true, toc: [How skew shows up])[How skew shows up]
 
 The first sign is usually the progress bar: 199 of 200 tasks done and one still running\. #marked[The task that's left isn't slow because its machine is slow]\; it is slow because it was handed far more data than its neighbours\.
 
-#sec-heading(3, num: none, keep: true)[In the Spark UI]
+#sec-heading(3, num: none, keep: true, toc: [In the Spark UI])[In the Spark UI]
 
 #bullet-list(depth: 0, ([Sort the stage's task table by #strong[Shuffle Read Size], not by duration\. Duration also catches GC pauses and slow nodes\.], [Compare the max to the median in the summary metrics\. A ratio above 5 is worth a look\; above 20 is skew\.], [Check #strong[Spill \(Disk)]\. A skewed task almost always spills, because its partition no longer fits in execution memory\.],))
 
 #figure-image(1, read("/images/partition-skew.png", encoding: none), width-px: 1881, caption: [Rows per shuffle partition after #icode("groupBy(\"customer_id\")") on the March orders table\. One partition holds 38% of all rows\.])
 
-#sec-heading(3, num: none, keep: true)[Measuring it]
+#sec-heading(3, num: none, keep: true, toc: [Measuring it])[Measuring it]
 
 I track one number, the skew ratio: the largest partition divided by the mean partition\. It turns "that task looks slow" into something I can compare before and after a fix\.
 
@@ -577,13 +604,13 @@ Run it on a sample first\. On the full table it triggers the same shuffle you ar
 #icode("spark_partition_id()") reports the partitioning at the moment it runs\. Call it after the repartition, or every row reports the partition it was read from\.
 ]
 
-#sec-heading(2, num: none, keep: true)[Three fixes, in order]
+#md-table(("left", "left", "left", "left",), (42.8, 61.8, 38, 33.3,), (61.8, 90.3, 71.3, 61.8,), (([Fix], [Applies to], [Cost], [Change],), ([#strong[AQE skew join]], [sort\-merge joins], [none], [3 config keys],), ([#strong[Broadcast]], [small side \< 100 MB], [executor memory], [1 hint],), ([#strong[Salting]], [aggregations, joins], [1 extra shuffle], [query rewrite],),), words: ((("l", "Fix"), ("t", "Broadcast")), (("l", "Applies"), ("t", "aggregations,")), (("l", "Cost"), ("t", "executor")), (("l", "Change"), ("t", "rewrite")),), lines: ((("t", "AQE skew join"),), (("t", "small side < 100 MB"),), (("t", "executor memory"),), (("t", "3 config keys"),),), can-flip: true, pre: [
+#sec-heading(2, num: none, keep: true, toc: [Three fixes, in order])[Three fixes, in order]
 
-Each fix costs more than the one before it, so I try them in this order and stop at the first one that brings #imath("S") under 5\.
+#lead-in[Each fix costs more than the one before it, so I try them in this order and stop at the first one that brings #imath("S") under 5\.]
+])
 
-#md-table(("left", "left", "left", "left",), (42.8, 61.8, 38, 33.3,), (61.8, 90.3, 71.3, 61.8,), (([Fix], [Applies to], [Cost], [Change],), ([#strong[AQE skew join]], [sort\-merge joins], [none], [3 config keys],), ([#strong[Broadcast]], [small side \< 100 MB], [executor memory], [1 hint],), ([#strong[Salting]], [aggregations, joins], [1 extra shuffle], [query rewrite],),))
-
-#sec-heading(3, num: "1", keep: true)[Let AQE split the partition]
+#sec-heading(3, num: "1", keep: true, toc: [1\. Let AQE split the partition])[Let AQE split the partition]
 
 #step-body[
 Adaptive Query Execution can spot a skewed partition at runtime and split it into several smaller tasks\. It only does this for sort\-merge joins, and only when the partition is both five times the median and larger than 256 MB\.#note("mdpdf-fn-1")[Both thresholds are configurable\; the defaults quoted here are from Spark 3\.5\. Joins with a broadcast side are never split, because they have no skewed shuffle to split\.]
@@ -591,7 +618,7 @@ Adaptive Query Execution can spot a skewed partition at runtime and split it int
 #code-block(2, "spark.sql.adaptive.enabled                                   true\nspark.sql.adaptive.skewJoin.enabled                          true\nspark.sql.adaptive.skewJoin.skewedPartitionFactor            5\nspark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes  256m", lang: "conf", label: "CONF", title: "spark-defaults.conf", cont: ())
 ]
 
-#sec-heading(3, num: "2", keep: true)[Broadcast the small side]
+#sec-heading(3, num: "2", keep: true, toc: [2\. Broadcast the small side])[Broadcast the small side]
 
 #step-body[
 If the other side of the join is small, skip the shuffle altogether\. A broadcast join copies the small table to every executor, so the hot key never has to move\. #marked[This is the cheapest fix when it applies], and it applies more often than you'd expect: dimension tables are usually small\.
@@ -599,12 +626,12 @@ If the other side of the join is small, skip the shuffle altogether\. A broadcas
 #code-block(3, "orders.join(F.broadcast(customers), \"customer_id\")", lang: none, label: none, title: none, cont: ())
 ]
 
-#sec-heading(3, num: "3", keep: true)[Salt the hot key]
+#sec-heading(3, num: "3", keep: true, toc: [3\. Salt the hot key])[Salt the hot key]
 
 #step-body[
 Salting appends a random number to the key, so one hot key becomes sixteen smaller ones\. You then aggregate twice: first on the salted key, which spreads the work, then on the original key, which combines the partial results\.
 
-#code-block(4, "flowchart LR\n    O[orders<br>24 M rows] -->|salt| S[salted<br>key + 0–15] -->|shuffle 1|\n      P[partial<br>≤ 16 per key] -->|shuffle 2| T[totals<br>1 per key]:::accent", lang: "text", label: "MERMAID", title: none, cont: ((3, 4),))
+#code-block(4, "---\ntitle: Two-pass aggregation with a salted key. The first shuffle spreads the hot\n  key over sixteen partitions; the second combines at most sixteen rows per key.\n---\nflowchart LR\n    O[orders<br>24 M rows] -->|salt| S[salted<br>key + 0–15] -->|shuffle 1|\n      P[partial<br>≤ 16 per key] -->|shuffle 2| T[totals<br>1 per key]:::accent", lang: "text", label: "MERMAID", title: none, cont: ((3, 0), (7, 4)))
 
 #code-block(5, "SALT = 16  # pieces per hot key\n\nsalted = orders.withColumn(\"salt\", (F.rand() * SALT).cast(\"int\"))\n\npartial = (salted.groupBy(\"customer_id\", \"salt\")\n                 .agg(F.sum(\"amount\").alias(\"amount\")))\n\ntotals = (partial.groupBy(\"customer_id\")\n                 .agg(F.sum(\"amount\").alias(\"amount\")))", lang: "pyspark", label: "PYSPARK", title: "salted_totals.py", cont: ())
 
@@ -617,10 +644,10 @@ Two\-pass salting only works for aggregates you can combine\. #icode("sum"), #ic
 ]
 ]
 
-#sec-heading(2, num: none, keep: true)[Before shipping a fix]
+#sec-heading(2, num: none, keep: true, toc: [Before shipping a fix])[Before shipping a fix]
 
 #task-list(depth: 0, ((done: true, body: [Skew ratio measured on a 1% sample]), (done: true, body: [AQE skew join enabled in the job config]), (done: false, body: [Broadcast threshold checked against the size of #icode("customers")]), (done: false, body: [Salted totals compared with unsalted totals on one day of data]), (done: false, body: [Stage re\-run, slowest task within 3× the median]),))
 
-#sec-heading(2, num: none, keep: true)[Related]
+#sec-heading(2, num: none, keep: true, toc: [Related])[Related]
 
 Spark shuffle basics, Adaptive Query Execution, and Join strategies in Spark SQL\.

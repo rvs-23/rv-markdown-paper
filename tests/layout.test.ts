@@ -1,10 +1,11 @@
 // Pagination promises, checked from positions the template records in debug mode.
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepare } from "../src/convert.js";
-import { queryPositions, type Position } from "../src/render.js";
+import { compile, queryPositions, type Position } from "../src/render.js";
 import { loadTokens } from "../src/theme.js";
 import { SAMPLES } from "./samples.js";
 
@@ -114,3 +115,50 @@ describe("lead-ins and long tables", () => {
   });
 });
 
+
+/** Words on the same line whose boxes overlap, read from the PDF with poppler's pdftotext. */
+function overlaps(pdf: string): string[] {
+  const html = execFileSync("pdftotext", ["-bbox", pdf, "-"], { encoding: "utf8" });
+  const bad: string[] = [];
+  // Page by page: words on different pages can share a line position.
+  for (const page of html.split("</page>")) {
+    const words = [...page.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="[\d.]+">([^<]*)<\/word>/g)]
+      .map((m) => ({ x0: +m[1]!, y: +m[2]!, x1: +m[3]!, w: m[4]! }));
+    for (const a of words) {
+      for (const b of words) {
+        if (a === b || Math.abs(a.y - b.y) > 1 || b.x0 <= a.x0) continue;
+        if (b.x0 < a.x1 - 0.5) bad.push(`${a.w} / ${b.w}`);
+      }
+    }
+  }
+  return bad;
+}
+
+const hasPoppler = (() => {
+  try {
+    execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+describe.skipIf(!hasPoppler)("wide tables", () => {
+  const table = (cols: number, word: (i: number) => string) =>
+    `| ${Array.from({ length: cols }, (_, i) => `Head ${i}`).join(" | ")} |\n|${"---|".repeat(cols)}\n` +
+    Array.from({ length: 3 }, () => `| ${Array.from({ length: cols }, (_, i) => word(i)).join(" | ")} |`).join("\n");
+
+  for (const [name, md] of [
+    ["14 columns of real words", table(14, (i) => ["Godrej Florenne Premia", "Villa G+3, tier 1", "₹13,543", "1.05", "Discount"][i % 5]!)],
+    ["20 columns of long words", table(20, (i) => `Valuation${i}`)],
+  ] as const) {
+    it(`keep every cell's text inside its column: ${name}`, async () => {
+      const sub = mkdtempSync(join(dir, "wide-"));
+      const file = join(sub, "note.md");
+      writeFileSync(file, `# T\n\n${md}\n`);
+      const p = await prepare(file, {}, null);
+      await compile(p.typst, p.root, join(sub, "out.pdf"));
+      expect(overlaps(join(sub, "out.pdf"))).toEqual([]);
+    });
+  }
+});

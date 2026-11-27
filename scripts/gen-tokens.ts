@@ -5,13 +5,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { Tokens } from "../src/theme.js";
 
 const root = new URL("..", import.meta.url);
 const path = (p: string) => fileURLToPath(new URL(p, root));
 const HEADER = "Generated from tokens/tokens.json by scripts/gen-tokens.ts. Do not edit.";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const t: any = JSON.parse(readFileSync(path("tokens/tokens.json"), "utf8"));
+const t: Tokens = JSON.parse(readFileSync(path("tokens/tokens.json"), "utf8"));
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
 export function css(): string {

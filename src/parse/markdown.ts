@@ -8,7 +8,7 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkDirective from "remark-directive";
-import type { Root, RootContent, PhrasingContent, Paragraph, Text, Blockquote, Parent, Definition, Link, Image, ImageReference } from "mdast";
+import type { Root, RootContent, PhrasingContent, Paragraph, Text, Blockquote, Parent, Definition, Link, Image, ImageReference, Heading } from "mdast";
 
 export interface CalloutNode extends Parent {
   type: "callout";
@@ -119,15 +119,62 @@ export function preprocess(src: string): string {
     // `::: name` → `:::name` (remark-directive needs no space).
     res = res.replace(/^(\s*:::)\s+([A-Za-z])/, "$1$2");
     // `$$` blocks are LaTeX: `x ^2` there is a superscript, not a block id.
-    const dollars = (res.match(/\$\$/g) ?? []).length;
+    // `$$` inside a code span is text, not a maths fence.
+    let dollars = 0;
+    outsideCode(res, (part) => ((dollars += (part.match(/\$\$/g) ?? []).length), part));
     if (!inMath && !dollars) res = res.replace(/\s+\^[A-Za-z0-9-]+\s*$/, "");
     if (dollars % 2) inMath = !inMath;
-    if (/^\s*#{1,6}\s|\$\$/.test(res)) res = res.replace(/\s*\{[#.][^}]*\}\s*$/, "");
-    res = res.replace(/(!\[[^\]]*\]\([^)]*\))\{[#.][^}]*\}/g, "$1");
-    out.push(res);
+    // Pandoc-style attributes: most are dropped. `{.pagebreak}`, `{.landscape}` and
+    // `{.portrait}` on a `##`–`######` heading stay on the heading for headingClasses
+    // to read from the parsed tree. `{#fig:x}` / `{#eq:y}` ids become marker comments
+    // that repeat the line's quote or indent prefix, so one inside a callout or list
+    // stays inside it; applyMarkers turns them into node data.
+    const after: string[] = [];
+    // Quote markers, then a list marker's width in spaces: a marker line written
+    // with this prefix continues the same list item.
+    const lead = /^(\s*(?:>\s?)*)(\s*(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?/.exec(res)!;
+    const prefix = lead[1]! + " ".repeat(lead[2]?.length ?? 0);
+    // A heading may sit in a quote, callout or list item: test it after the prefix.
+    const afterPrefix = res.slice(lead[1]!.length);
+    const heading = /^ {0,3}#{1,6}\s/.test(afterPrefix);
+    if (heading || /\$\$/.test(res)) {
+      const m = /\s*\{([#.][^}]*)\}\s*$/.exec(res);
+      if (m) {
+        res = res.slice(0, m.index);
+        const parts = m[1]!.split(/\s+/);
+        // The title (`#`) stays the title: page markers on it are dropped.
+        if (heading && /^ {0,3}#{2,6}\s/.test(afterPrefix)) {
+          const page = parts.filter((p) => PAGE_CLASSES.includes(p));
+          if (page.length) res += ` {${page.join(" ")}}`;
+        }
+        const id = parts.find((p) => /^#(?:fig|eq):[\w.-]+$/.test(p));
+        if (id && !heading) after.push(`${prefix}<!--mdpdf-id ${id.slice(1)}-->`);
+      }
+    }
+    // Image attributes, outside code spans: `![c](x.png){#fig:x}`, `![[x.png]]{#fig:x}`
+    // and the reference forms `![c][ref]{#fig:x}`, `![c][]{#fig:x}`, `![ref]{#fig:x}`.
+    // Alt text may hold one level of brackets (a link), and the URL one level of
+    // parentheses (`shot(1).png`) and a title.
+    const ALT = String.raw`!\[(?:[^\[\]]|\[[^\]]*\])*\]`;
+    const URL = String.raw`\((?:[^()\s]|\([^()]*\))*(?:\s+"[^"]*")?\)`;
+    const IMG_ATTR = new RegExp(String.raw`(${ALT}${URL}|!\[\[[^\]]+\]\]|${ALT}(?:\[[^\]]*\])?)\{([#.][^}]*)\}`, "g");
+    res = outsideCode(res, (part) => part.replace(IMG_ATTR, (_, img: string, attrs: string) => {
+      const id = attrs.split(/\s+/).find((p) => /^#fig:[\w.-]+$/.test(p));
+      if (id) after.push(`${prefix}<!--mdpdf-id ${id.slice(1)}-->`);
+      return img;
+    }));
+    // A page-break div is an HTML block, which would swallow the lines after it:
+    // give it blank lines of its own.
+    if (/^\s*<div[^>]*page-break-(?:after|before)\s*:\s*always[^>]*>\s*<\/div>\s*$/i.test(res)) {
+      out.push("", res, "");
+      continue;
+    }
+    out.push(res, ...after);
   }
   return out.join("\n");
 }
+
+const PAGE_CLASSES = [".pagebreak", ".landscape", ".portrait"];
 
 const CALLOUT_RE = /^\[!([A-Za-z-]+)\]([-+]?)[ \t]*/;
 
@@ -212,25 +259,45 @@ function splitText(value: string): PhrasingContent[] {
   return out;
 }
 
-/** `==` can wrap formatted text (`==**x** y==`), which spans several nodes; join those here. */
+/**
+ * `==` can wrap formatted text (`==a *b* c==`, `==**a** and **b**==`), which spans
+ * several nodes; join those here. Pairs inside one text node were already handled.
+ * An opener is followed by text, or ends its node before formatting; a closer
+ * follows text, or starts its node after formatting.
+ */
 function joinHighlights(nodes: PhrasingContent[]): PhrasingContent[] {
   const out: PhrasingContent[] = [];
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i]!;
-    if (n.type === "text" && /(^|[^=])==$/.test(n.value) && nodes[i + 1] && nodes[i + 1]!.type !== "text") {
-      const j = nodes.findIndex((x, k) => k > i + 1 && x.type === "text" && /^[^\s=]?[^=]*?\S==/.test(x.value));
-      if (j > i + 1) {
-        const close = (nodes[j] as Text).value.indexOf("==");
-        const inner = (nodes[j] as Text).value.slice(0, close);
-        const tail = (nodes[j] as Text).value.slice(close + 2);
-        if (n.value.length > 2) out.push({ ...n, value: n.value.slice(0, -2) });
-        out.push({ type: "highlight", children: [...nodes.slice(i + 1, j), ...(inner ? [{ type: "text", value: inner } as Text] : [])] });
-        if (tail) out.push({ type: "text", value: tail });
-        i = j;
-        continue;
+  let rest = [...nodes];
+  const text = (value: string): Text[] => (value ? [{ type: "text", value }] : []);
+  while (rest.length) {
+    const n = rest.shift()!;
+    if (n.type !== "text" || !rest.length || rest[0]!.type === "text") {
+      out.push(n);
+      continue;
+    }
+    // The last `==` in the node that opens: not part of `===`, and followed by
+    // non-space text or by the formatting node after it.
+    let open = -1;
+    for (const m of n.value.matchAll(/(?<!=)==(?!=)/g)) {
+      const after = n.value.slice(m.index! + 2);
+      if (after === "" || /^\S/.test(after)) open = m.index!;
+    }
+    let done = false;
+    if (open >= 0) {
+      for (let k = 1; k < rest.length && !done; k++) {
+        const x = rest[k]!;
+        if (x.type !== "text") continue;
+        const m = [...x.value.matchAll(/(?<!=)==(?!=)/g)].find((c) =>
+          c.index! === 0 ? rest[k - 1]!.type !== "text" : /\S/.test(x.value[c.index! - 1]!));
+        if (!m) continue;
+        const c = m.index!;
+        out.push(...text(n.value.slice(0, open)));
+        out.push({ type: "highlight", children: [...text(n.value.slice(open + 2)), ...rest.slice(0, k), ...text(x.value.slice(0, c))] } as PhrasingContent);
+        rest = [...text(x.value.slice(c + 2)), ...rest.slice(k + 1)];
+        done = true;
       }
     }
-    out.push(n);
+    if (!done) out.push(n);
   }
   return out;
 }
@@ -301,8 +368,102 @@ export function parseMarkdown(body: string): Root {
   restoreTextDirectives(tree, src);
   resolveReferences(tree, src);
   walk(tree);
+  headingClasses(tree);
+  // After walk, so Obsidian embeds are embed nodes an id can attach to.
+  applyMarkers(tree);
   imageWidths(tree, src);
   return tree;
+}
+
+/** Applies `fn` to the parts of `line` outside backtick code spans. */
+function outsideCode(line: string, fn: (part: string) => string): string {
+  return line.split(/(`+[^`]*`+)/).map((part, i) => (i % 2 ? part : fn(part))).join("");
+}
+
+/**
+ * Reads a heading's page classes, `{.pagebreak}`, `{.landscape}` or `{.portrait}`,
+ * off the end of its text. Only a heading at the top of the note acts on them: a page
+ * break goes before it, and an orientation marker for applyMarkers. Inside a list,
+ * quote or callout they are dropped, since a page can't start there.
+ */
+function headingClasses(tree: Root): void {
+  const take = (h: Heading): string[] => {
+    const last = h.children[h.children.length - 1];
+    const m = last?.type === "text" ? /\s*\{((?:\.\w+\s*)+)\}\s*$/.exec(last.value) : null;
+    if (!m || last?.type !== "text") return [];
+    last.value = last.value.slice(0, m.index);
+    if (!last.value) h.children.pop();
+    return m[1]!.trim().split(/\s+/).filter((c) => PAGE_CLASSES.includes(c));
+  };
+  const nested = (node: Parent): void => {
+    for (const k of node.children as RootContent[]) {
+      if (k.type === "heading") take(k);
+      else if ("children" in k) nested(k as Parent);
+    }
+  };
+  const out: RootContent[] = [];
+  for (const k of tree.children) {
+    if (k.type !== "heading") {
+      if ("children" in k) nested(k as Parent);
+      out.push(k);
+      continue;
+    }
+    const classes = take(k);
+    if (classes.includes(".pagebreak")) out.push({ type: "paragraph", children: [{ type: "text", value: "\\newpage" }] });
+    const orient = classes.find((c) => c !== ".pagebreak");
+    if (orient) out.push({ type: "html", value: `<!--mdpdf-orient ${orient.slice(1)}-->` });
+    out.push(k);
+  }
+  tree.children = out;
+}
+
+/**
+ * Turns preprocess's marker comments back into node data: an `mdpdf-id` names the
+ * figure or display maths before it, and an `mdpdf-orient` wraps the heading after
+ * it, with its section, in a `landscape` or `portrait` container.
+ */
+function applyMarkers(tree: Root): void {
+  const MARK = /^<!--mdpdf-(id|orient) ([\w.:-]+)-->$/;
+  const visit = (node: Parent, top: boolean): void => {
+    const kids = node.children as RootContent[];
+    for (let i = 0; i < kids.length; i++) {
+      const k = kids[i]!;
+      const m = k.type === "html" ? MARK.exec(k.value.trim()) : null;
+      if (!m) {
+        if ("children" in k) visit(k as Parent, false);
+        continue;
+      }
+      kids.splice(i, 1);
+      i--;
+      if (m[1] === "id") {
+        const prev = kids[i];
+        const target = prev?.type === "math" ? prev : prev?.type === "paragraph" ? prev.children.find((c) => c.type === "image" || c.type === "embed") : undefined;
+        // Embeds get their data from the prepare step, so their id rides on the node itself.
+        if (target?.type === "embed") (target as unknown as { refId?: string }).refId = m[2];
+        else if (target) ((target.data ??= {}) as Record<string, unknown>).id = m[2];
+        continue;
+      }
+      const h = kids[i + 1];
+      if (!top || h?.type !== "heading") continue;
+      let j = i + 2;
+      // The section ends at the next heading of its level, or at the next section's
+      // own orientation marker, which sits just before that heading.
+      const ends = (n: RootContent) =>
+        (n.type === "heading" && n.depth <= h.depth) || (n.type === "html" && /^<!--mdpdf-orient /.test(n.value.trim()));
+      while (j < kids.length && !ends(kids[j]!)) j++;
+      // A `---` closing the section belongs to the next heading; one opening it is
+      // dropped, since the section starts a page of its own.
+      if (j > i + 2 && kids[j - 1]!.type === "thematicBreak") j--;
+      if (kids[i]?.type === "thematicBreak") {
+        kids.splice(i, 1);
+        i--;
+        j--;
+      }
+      const section = kids.splice(i + 1, j - (i + 1));
+      kids.splice(i + 1, 0, { type: "containerDirective", name: m[2]!, attributes: {}, children: section } as unknown as RootContent);
+    }
+  };
+  visit(tree, true);
 }
 
 /**

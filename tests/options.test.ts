@@ -6,6 +6,7 @@ describe("resolveOptions", () => {
     expect(resolveOptions({}, {})).toEqual({
       type: "default", paperBg: "parchment", accent: "vermilion", font: "google", pageSize: "A4",
       cueSide: "left", sectionNumbers: false, author: undefined, lang: "en",
+      orientation: "portrait", toc: false, cover: false, watermark: undefined, logo: undefined,
     });
   });
 

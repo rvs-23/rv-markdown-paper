@@ -2,6 +2,7 @@
 #let theme = (
   type: "default",
   cueSide: "left",
+  orientation: "portrait",
   lang: "en",
   devanagariScale: 1.1em,
   strongWeight: 600,
@@ -23,11 +24,11 @@
     k4: rgb("#8B8E97"),
   ),
   f: (
-    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
+    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
     serifWeight: 400,
     monoAdvance: 0.6,
     ascender: 0.966,
@@ -394,6 +395,16 @@
       caps: false,
       italic: false,
     ),
+    signature: (
+      size: 20pt,
+      leading: 24pt,
+      weight: 400,
+      tracking: 0em,
+      fill: rgb("#2A2D36"),
+      font: "serif",
+      caps: false,
+      italic: true,
+    ),
   ),
   s: (
     paragraph: 3mm,
@@ -405,6 +416,8 @@
     h4: (5mm, 1.5mm),
     h5: (4mm, 1mm),
     h6: (4mm, 1mm),
+    signatureAbove: 9mm,
+    signatureGap: 1.5mm,
     subtitleAbove: 1mm,
     dateAbove: 2mm,
     listItem: 1.2mm,
@@ -474,6 +487,9 @@
     tableNarrowFrom: 6,
     tableWholeBelow: 9,
     tableKeepRows: 3,
+    tableFloorSize: 6.5pt,
+    tableCardRow: 0.9,
+    tableShrinkTo: 0.8,
     tableParagraphGap: 1mm,
     footnoteNumberGap: 1.2mm,
     quoteRule: 0.75pt,
@@ -496,6 +512,15 @@
     inlineCodeScale: 0.86em,
     inlineMathScale: 1.05em,
     keepWithNext: 64pt,
+    logoHeight: 7mm,
+    watermarkSize: 110pt,
+    watermarkAngle: -30deg,
+    watermarkFill: rgb("#DAD4C5"),
+    kbdStroke: 0.5pt,
+    kbdRadius: 1.5pt,
+    tocIndent: 6mm,
+    tocBelow: 6mm,
+    coverTitleAt: 0.38,
   ),
   looks: (
     neutral: (
@@ -539,52 +564,54 @@
   labels: (
     figure: "Fig.",
     continued: "continued",
+    contents: "contents",
   ),
 )
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in) = make(theme)
-#show: mdpdf.with(locator: [Fixtures \/ Mermaid], series: [rv\-md\-paper tests], author: none)
+#let chrome = (locator: [Fixtures \/ Mermaid], series: [rv\-md\-paper tests], author: none, watermark: none, logo: none, logo-format: none, cover: false)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#show: mdpdf
 #title-block([Hostile diagrams], subtitle: [Diagrams that stress the renderer\; Hindi and Kannada labels, subgraphs, blocks, long schedules, many slices and branches], date: none)
 
-#sec-heading(2, num: none, keep: true)[Flow escapes]
+#sec-heading(2, num: none, keep: true, toc: [Flow escapes])[Flow escapes]
 
 #code-block(1, "flowchart LR\n  A[\"Tom & Jerry <say> &quot;hi&quot;\"] -->|\"a < b & c > d\"| B[\"line one<br>line\n    two<br/>line three\"]\n  B -->|\"हिंदी लेबल\"| C[\"ಕನ್ನಡ ಪಠ್ಯ\"]\n  C --> D[\"it's a 'quote' and \\\"double\\\"\"]\n  D -.->|dotted & dashed| E{{\"decision?\"}}\n  E ==>|thick| F[(database)]\n  F --> G((circle))", lang: "text", label: "MERMAID", title: none, cont: ((3, 2),))
 
-#sec-heading(2, num: none, keep: true)[TB with subgraphs, classDef, linkStyle]
+#sec-heading(2, num: none, keep: true, toc: [TB with subgraphs, classDef, linkStyle])[TB with subgraphs, classDef, linkStyle]
 
 #code-block(2, "flowchart TB\n  subgraph ingest [Ingest layer]\n    direction TB\n    a1[Read raw files from the landing bucket every hour] --> a2[Validate schema]\n  end\n  subgraph transform [Transform]\n    b1[Join with dimensions] --> b2[Aggregate by day]\n  end\n  subgraph serve [Serve]\n    c1[(Warehouse)]\n    c2[Dashboard]\n  end\n  a2 -->|valid rows| b1\n  a2 -->|rejects| q[Quarantine]\n  b2 --> c1 --> c2\n  classDef hot fill:#f96,stroke:#333,stroke-width:3px,color:#fff\n  classDef cool fill:#cde,stroke:#036\n  class b2 hot\n  class c2 cool\n  linkStyle 0 stroke:#f00,stroke-width:3px\n  linkStyle 3 stroke:#0a0,stroke-dasharray:5 5\n  style serve fill:#eef,stroke:#99f", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[LR 12 nodes]
+#sec-heading(2, num: none, keep: true, toc: [LR 12 nodes])[LR 12 nodes]
 
 #code-block(3, "flowchart LR\n  n1[Extract] --> n2[Clean] --> n3[Dedupe] --> n4[Enrich] --> n5[Join] -->\n    n6[Aggregate]\n  n6 --> n7[Rank] --> n8[Filter] --> n9[Format] --> n10[Publish] --> n11[Notify] -->\n    n12[Archive]", lang: "text", label: "MERMAID", title: none, cont: ((3, 2), (5, 2)))
 
-#sec-heading(2, num: none, keep: true)[Sequence hostile]
+#sec-heading(2, num: none, keep: true, toc: [Sequence hostile])[Sequence hostile]
 
 #code-block(4, "sequenceDiagram\n  autonumber\n  participant U as User & Co\n  participant S as Server <api>\n  participant D as Database\n  U->>+S: POST /login \"creds\"\n  loop every 5 s while pending\n    S->>D: SELECT * FROM t WHERE a < 3\n    D-->>S: rows\n  end\n  alt token valid\n    S-->>U: 200 OK\n  else invalid\n    S-->>U: 401 Unauthorized\n  end\n  Note left of U: user waits<br>and waits\n  Note right of D: हिंदी नोट\n  rect rgb(220, 230, 255)\n    U->>S: highlighted call crosses lifeline\n    S->>D: second highlighted\n  end\n  S->>-U: done\n  critical must happen\n    U->>D: direct write\n  option fallback\n    U->>S: retry\n  end\n  par parallel A\n    U->>S: ping\n  and parallel B\n    U->>D: ping\n  end", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Emoji labels]
+#sec-heading(2, num: none, keep: true, toc: [Emoji labels])[Emoji labels]
 
 #code-block(5, "flowchart LR\n  A[\"🚀 launch day\"] -->|\"✅ two words\"| B[\"🎉 party time\"]", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Gantt, twelve weeks]
+#sec-heading(2, num: none, keep: true, toc: [Gantt, twelve weeks])[Gantt, twelve weeks]
 
 #code-block(6, "gantt\n  title Release plan\n  dateFormat YYYY-MM-DD\n  excludes weekends\n  section Plan\n  Requirements gathering with stakeholders :done, r1, 2026-01-05, 10d\n  Design review :done, r2, after r1, 5d\n  section Build\n  Backend API :active, b1, after r2, 20d\n  Frontend :b2, after r2, 25d\n  Integration :crit, b3, after b1, 10d\n  Load testing :b4, after b3, 5d\n  section Ship\n  Beta :milestone, m1, after b4, 0d\n  Docs :d1, 2026-02-20, 15d\n  Training :d2, after d1, 7d\n  GA :milestone, m2, after d2, 0d\n  Postmortem :p1, after m2, 3d\n  Retro :p2, after p1, 2d", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Pie 10]
+#sec-heading(2, num: none, keep: true, toc: [Pie 10])[Pie 10]
 
 #code-block(7, "pie title Ten slices\n  \"Alpha\" : 30\n  \"Beta\" : 20\n  \"Gamma\" : 12\n  \"Delta\" : 9\n  \"Epsilon\" : 8\n  \"Zeta\" : 7\n  \"Eta\" : 5\n  \"Theta\" : 4\n  \"Iota\" : 3\n  \"Kappa & Co <x>\" : 2", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Mindmap deep]
+#sec-heading(2, num: none, keep: true, toc: [Mindmap deep])[Mindmap deep]
 
 #code-block(8, "mindmap\n  root((Learning plan))\n    Foundations\n      Mathematics\n        Linear algebra for machine learning practitioners\n          Eigenvalues and eigenvectors in depth\n        Probability\n      Programming\n        Python & NumPy\n    Practice\n      Projects\n        Build a recommender from scratch with implicit feedback\n      Kaggle\n    हिंदी शाखा\n      ಕನ್ನಡ ಎಲೆ", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[Git 5 branches]
+#sec-heading(2, num: none, keep: true, toc: [Git 5 branches])[Git 5 branches]
 
 #code-block(9, "gitGraph\n  commit\n  branch develop\n  commit\n  branch feature/a\n  commit\n  checkout develop\n  branch feature/b\n  commit\n  commit\n  checkout develop\n  branch hotfix\n  commit tag: \"v1.0.1\"\n  checkout main\n  merge hotfix\n  branch release\n  commit\n  checkout feature/a\n  commit\n  checkout develop\n  merge feature/a\n  merge feature/b\n  checkout release\n  merge develop\n  checkout main\n  merge release tag: \"v2.0\"", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[ER]
+#sec-heading(2, num: none, keep: true, toc: [ER])[ER]
 
 #code-block(10, "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  CUSTOMER {\n    string name\n    string email \"unique & required\"\n  }\n  ORDER {\n    int id PK\n    date created\n  }\n  PRODUCT ||--o{ LINE_ITEM : \"is in\"", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[State]
+#sec-heading(2, num: none, keep: true, toc: [State])[State]
 
 #code-block(11, "stateDiagram-v2\n  [*] --> Idle\n  Idle --> Running : start & go\n  Running --> Paused : pause\n  Paused --> Running : resume\n  Running --> Done : finish\n  state Running {\n    [*] --> Loading\n    Loading --> Working\n    Working --> [*]\n  }\n  note right of Paused : waits for input\n  Done --> [*]", lang: "text", label: "MERMAID", title: none, cont: ())

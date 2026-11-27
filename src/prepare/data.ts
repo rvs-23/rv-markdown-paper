@@ -1,7 +1,7 @@
 /** What the prepare step attaches to tree nodes for the generator to read. */
 import type { Root } from "mdast";
 
-export interface ImageData { path?: string | null; width?: number; naturalPx?: number }
+export interface ImageData { path?: string | null; width?: number; naturalPx?: number; id?: string }
 export interface EmbedData {
   kind: "image" | "note" | "file" | "missing";
   path?: string;

@@ -1,11 +1,11 @@
 /** The pipeline: read → options → parse → prepare → generate → compile. */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import type { Heading, PhrasingContent, Root } from "mdast";
-import { resolveOptions, type Layer, type ResolvedOptions } from "./options.js";
+import { resolveOptions, type CliLayer, type ResolvedOptions } from "./options.js";
 import { splitFrontMatter } from "./parse/frontmatter.js";
 import { parseMarkdown } from "./parse/markdown.js";
-import { prepareAssets } from "./prepare/assets.js";
+import { dropUndrawable, imageFormat, isImage, prepareAssets } from "./prepare/assets.js";
 import { uncovered } from "./prepare/coverage.js";
 import { mermaidBlocks, prepareMermaid, type MermaidLook, type Renderer } from "./prepare/mermaid.js";
 import { FileIndex, findVault } from "./prepare/vault.js";
@@ -27,7 +27,7 @@ export function formatDate(v: unknown): string | undefined {
   if (v instanceof Date && !isNaN(v.getTime())) {
     return `${v.getUTCDate()} ${MONTHS[v.getUTCMonth()]} ${v.getUTCFullYear()}`;
   }
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v).trim());
   if (m) {
     const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
     // Date.UTC rolls 31 February over to March, so a changed month or day means it never existed.
@@ -65,10 +65,11 @@ function takeTitle(tree: Root): PhrasingContent[] | null {
 }
 
 /** The diagram palette and fonts for this document's paper, accent, font set and page size. */
-export function mermaidLook(tokens: Tokens, o: ResolvedOptions): MermaidLook {
+/** Mermaid's colours, fonts and sizes from the tokens, for a column on a page of `orient`. */
+export function mermaidLook(tokens: Tokens, o: ResolvedOptions, orient: ResolvedOptions["orientation"] = o.orientation): MermaidLook {
   const paper = tokens.paper[o.paperBg];
   const acc = tokens.accent[o.accent];
-  const col = (v: string) => (v.startsWith("paper.") ? paper[v.slice(6)] : v);
+  const col = (v: string) => (v.startsWith("paper.") ? (paper as Record<string, string>)[v.slice(6)]! : v);
   const ts = o.pageSize === "A5" ? tokens.page.a5TypeScale : 1;
   const m = tokens.mermaid;
   return {
@@ -80,17 +81,34 @@ export function mermaidLook(tokens: Tokens, o: ResolvedOptions): MermaidLook {
     fontSize: m.fontSize * ts, labelSize: Math.max(m.labelMonoSize * ts, m.labelFloorPt), messageSize: m.messageSize * ts, memberSize: m.memberSize * ts,
     nodeStroke: m.nodeStroke, edgeStroke: m.edgeStroke, thickEdgeStroke: m.thickEdgeStroke, lifeline: m.lifeline, maxRadius: m.maxRadius,
     haloPx: m.haloPx, markerScale: Object.fromEntries(Object.entries(m.markerScale).filter(([k]) => k !== "$comment")) as Record<string, number>, fit: { floor: m.fit.floor, tighten: m.fit.tighten },
-    columnWidth: bodyWidthMm(tokens, o),
+    columnWidth: bodyWidthMm(tokens, o, orient),
     flowchart: m.flowchart, sequence: m.sequence, class: m.class, gantt: m.gantt,
-    pie: m.pie, timeline: m.timeline, mindmap: m.mindmap, gitGraph: m.gitGraph,
+    pie: m.pie, timeline: m.timeline, mindmap: m.mindmap,
+    gitGraph: { ...m.gitGraph, autoIds: m.gitGraph.autoIds as "short" | "hide" },
   };
+}
+
+/**
+ * The header logo's bytes. A `--logo` path is the user's own, read from anywhere,
+ * relative to the working folder; a front matter `logo:` resolves like an embed,
+ * inside the vault. A missing or unreadable file warns and prints no logo.
+ */
+function loadLogo(logo: string | undefined, fromCli: boolean, notePath: string, index: FileIndex, warnings: string[]): DocMeta["logo"] {
+  if (!logo) return undefined;
+  const file = fromCli ? resolve(logo) : index.resolve(logo, dirname(notePath));
+  if (!file || !existsSync(file) || !isImage(file)) {
+    warnings.push(`logo not found or not a PNG/JPEG/GIF/WebP/SVG: ${logo}`);
+    return undefined;
+  }
+  const b = readFileSync(file);
+  return { data: b.toString("base64"), format: imageFormat(b) };
 }
 
 /**
  * `mermaid` null means diagrams print as code; `mermaidWanted` says whether that
  * was asked for (--no-mermaid) or is because mermaid-cli wasn't found.
  */
-export async function prepare(inputPath: string, cli: Layer, mermaid: Renderer | null, mermaidWanted = false): Promise<Prepared> {
+export async function prepare(inputPath: string, cli: CliLayer, mermaid: Renderer | null, mermaidWanted = false, mathAsCode = false): Promise<Prepared> {
   const path = resolve(inputPath);
   const source = readFileSync(path, "utf8");
   const fm = splitFrontMatter(source);
@@ -106,18 +124,26 @@ export async function prepare(inputPath: string, cli: Layer, mermaid: Renderer |
   const fmTitle = text(fm.data.title);
   const title = takeTitle(tree) ?? (fmTitle ? [{ type: "text" as const, value: fmTitle }] : null);
   prepareAssets(tree, path, index, warnings);
+  // The title left the tree before preparation; its images are prepared too.
+  const titleTree: Root | null = title ? { type: "root", children: [{ type: "paragraph", children: title }] } : null;
+  if (titleTree) prepareAssets(titleTree, path, index, warnings);
+  await dropUndrawable(titleTree ? [tree, titleTree] : [tree], vault.root, warnings);
   if (!mermaid && mermaidWanted && mermaidBlocks(tree).length) {
     warnings.push("mermaid-cli not found: diagrams print as code (install @mermaid-js/mermaid-cli, or set MDPDF_MMDC)");
   }
-  await prepareMermaid(tree, mermaid, mermaidLook(tokens, options));
+  await prepareMermaid(tree, mermaid, (orient) => mermaidLook(tokens, options, orient ?? options.orientation));
 
   const meta: DocMeta = {
+    mathAsCode,
     title,
     subtitle: text(fm.data.subtitle),
     date: formatDate(fm.data.date),
     locator: text(fm.data.locator) ?? basename(dirname(path)),
-    series: text(fm.data.series) ?? vault.name,
+    // Outside a vault both defaults are the note's folder; print it once, in the header.
+    series: text(fm.data.series) ?? (vault.isVault || text(fm.data.locator) ? vault.name : undefined),
   };
+  meta.logo = loadLogo(options.logo, cli.logo !== undefined, path, index, warnings);
   const typst = generate(tree, options, tokens, meta, warnings);
-  return { typst, root: vault.root, options, warnings };
+  // One problem can be met twice (a heading renders for the body and the contents).
+  return { typst, root: vault.root, options, warnings: [...new Set(warnings)] };
 }

@@ -2,6 +2,7 @@
 #let theme = (
   type: "default",
   cueSide: "left",
+  orientation: "portrait",
   lang: "hi",
   devanagariScale: 1.1em,
   strongWeight: 600,
@@ -23,11 +24,11 @@
     k4: rgb("#8B8E97"),
   ),
   f: (
-    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
+    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
     serifWeight: 400,
     monoAdvance: 0.6,
     ascender: 0.966,
@@ -394,6 +395,16 @@
       caps: false,
       italic: false,
     ),
+    signature: (
+      size: 20pt,
+      leading: 28.8pt,
+      weight: 400,
+      tracking: 0em,
+      fill: rgb("#2A2D36"),
+      font: "serif",
+      caps: false,
+      italic: true,
+    ),
   ),
   s: (
     paragraph: 3mm,
@@ -405,6 +416,8 @@
     h4: (5mm, 1.5mm),
     h5: (4mm, 1mm),
     h6: (4mm, 1mm),
+    signatureAbove: 9mm,
+    signatureGap: 1.5mm,
     subtitleAbove: 1mm,
     dateAbove: 2mm,
     listItem: 1.2mm,
@@ -474,6 +487,9 @@
     tableNarrowFrom: 6,
     tableWholeBelow: 9,
     tableKeepRows: 3,
+    tableFloorSize: 6.5pt,
+    tableCardRow: 0.9,
+    tableShrinkTo: 0.8,
     tableParagraphGap: 1mm,
     footnoteNumberGap: 1.2mm,
     quoteRule: 0.75pt,
@@ -496,6 +512,15 @@
     inlineCodeScale: 0.86em,
     inlineMathScale: 1.05em,
     keepWithNext: 64pt,
+    logoHeight: 7mm,
+    watermarkSize: 110pt,
+    watermarkAngle: -30deg,
+    watermarkFill: rgb("#DAD4C5"),
+    kbdStroke: 0.5pt,
+    kbdRadius: 1.5pt,
+    tocIndent: 6mm,
+    tocBelow: 6mm,
+    coverTitleAt: 0.38,
   ),
   looks: (
     neutral: (
@@ -539,29 +564,31 @@
   labels: (
     figure: "चित्र",
     continued: "जारी",
+    contents: "contents",
   ),
 )
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in) = make(theme)
-#show: mdpdf.with(locator: [निबंध · ಪ್ರಬಂಧ], series: [लिपि और छपाई], author: none)
+#let chrome = (locator: [निबंध · ಪ್ರಬಂಧ], series: [लिपि और छपाई], author: none, watermark: none, logo: none, logo-format: none, cover: false)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#show: mdpdf
 #title-block([दो लिपियाँ, एक जड़ \/ ಎರಡು ಲಿಪಿಗಳು, ಒಂದೇ ಬೇರು], subtitle: none, date: none)
 
-#sec-heading(2, num: none, keep: true)[ब्राह्मी से आज तक]
+#sec-heading(2, num: none, keep: true, toc: [ब्राह्मी से आज तक])[ब्राह्मी से आज तक]
 
 देवनागरी और कन्नड़ दोनों की जड़ ब्राह्मी में है, जो लगभग तीसरी सदी ईसा पूर्व में अशोक के शिलालेखों में दिखाई देती है। उत्तर में यह लिपि गुप्त और नागरी से होती हुई देवनागरी बनी\; दक्षिण में कदंब और हळगन्नड से होकर आज की कन्नड़ बनी। दोनों आज भी एक ही ध्वनि\-क्रम मानती हैं: पहले स्वर, फिर कंठ से होंठ तक व्यंजन।
 
-#code-block(1, "flowchart LR\n    A[ब्राह्मी]:::accent --> B[गुप्त]\n    B --> C[नागरी]\n    C --> D[देवनागरी]\n    A --> E[ಕದಂಬ]\n    E --> F[ಹಳಗನ್ನಡ]\n    F --> G[ಕನ್ನಡ]", lang: "text", label: "MERMAID", title: none, cont: ())
+#code-block(1, "---\ntitle: ब्राह्मी से देवनागरी और कन्नड़ तक / ಬ್ರಾಹ್ಮಿಯಿಂದ ದೇವನಾಗರಿ ಮತ್ತು ಕನ್ನಡದವರೆಗೆ\n---\nflowchart LR\n    A[ब्राह्मी]:::accent --> B[गुप्त]\n    B --> C[नागरी]\n    C --> D[देवनागरी]\n    A --> E[ಕದಂಬ]\n    E --> F[ಹಳಗನ್ನಡ]\n    F --> G[ಕನ್ನಡ]", lang: "text", label: "MERMAID", title: none, cont: ())
 
-#sec-heading(2, num: none, keep: true)[ಅಕ್ಷರಗಳು ಹೇಗೆ ಸೇರುತ್ತವೆ]
+#md-table(("left", "left", "left",), (26.6, 42.6, 26.6,), (26.6, 42.6, 26.6,), (([ध्वनि], [देवनागरी], [ಕನ್ನಡ],), ([#strong[ka]], [क], [ಕ],), ([#strong[ki]], [कि], [ಕಿ],), ([#strong[kka]], [क्क], [ಕ್ಕ],), ([#strong[kṣa]], [क्ष], [ಕ್ಷ],), ([#strong[jña]], [ज्ञ], [ಜ್ಞ],), ([#strong[rka]], [र्क], [ರ್ಕ],),), words: ((("l", "ध्वनि"), ("t", "kka")), (("l", "देवनागरी"), ("t", "क्क")), (("l", "ಕನ್ನಡ"), ("t", "ಕ್ಕ")),), lines: ((("t", "kka"),), (("t", "क्क"),), (("t", "ಕ್ಕ"),),), can-flip: true, pre: [
+#sec-heading(2, num: none, keep: true, toc: [ಅಕ್ಷರಗಳು ಹೇಗೆ ಸೇರುತ್ತವೆ])[ಅಕ್ಷರಗಳು ಹೇಗೆ ಸೇರುತ್ತವೆ]
 
-ಕನ್ನಡ ಮತ್ತು ದೇವನಾಗರಿ ಎರಡೂ ಅಬುಗಿಡಾ ಲಿಪಿಗಳು: ಪ್ರತಿ ವ್ಯಂಜನದಲ್ಲಿ 'ಅ' ಸ್ವರ ಅಡಗಿರುತ್ತದೆ, ಬೇರೆ ಸ್ವರಗಳು ಗುಣಿತಾಕ್ಷರ ಚಿಹ್ನೆಗಳಾಗಿ ಸೇರುತ್ತವೆ\. ಎರಡು ವ್ಯಂಜನಗಳು ಸೇರಿದಾಗ #strong[ಒತ್ತಕ್ಷರ] ಆಗುತ್ತದೆ\; ಕನ್ನಡದಲ್ಲಿ ಎರಡನೆಯ ವ್ಯಂಜನ ಸಾಮಾನ್ಯವಾಗಿ ಕೆಳಗೆ ಬರುತ್ತದೆ, ದೇವನಾಗರಿಯಲ್ಲಿ ಪಕ್ಕದಲ್ಲಿ ಸೇರುತ್ತದೆ\.
-
-#md-table(("left", "left", "left",), (26.6, 42.6, 26.6,), (26.6, 42.6, 26.6,), (([ध्वनि], [देवनागरी], [ಕನ್ನಡ],), ([#strong[ka]], [क], [ಕ],), ([#strong[ki]], [कि], [ಕಿ],), ([#strong[kka]], [क्क], [ಕ್ಕ],), ([#strong[kṣa]], [क्ष], [ಕ್ಷ],), ([#strong[jña]], [ज्ञ], [ಜ್ಞ],), ([#strong[rka]], [र्क], [ರ್ಕ],),))
+#lead-in[ಕನ್ನಡ ಮತ್ತು ದೇವನಾಗರಿ ಎರಡೂ ಅಬುಗಿಡಾ ಲಿಪಿಗಳು: ಪ್ರತಿ ವ್ಯಂಜನದಲ್ಲಿ 'ಅ' ಸ್ವರ ಅಡಗಿರುತ್ತದೆ, ಬೇರೆ ಸ್ವರಗಳು ಗುಣಿತಾಕ್ಷರ ಚಿಹ್ನೆಗಳಾಗಿ ಸೇರುತ್ತವೆ\. ಎರಡು ವ್ಯಂಜನಗಳು ಸೇರಿದಾಗ #strong[ಒತ್ತಕ್ಷರ] ಆಗುತ್ತದೆ\; ಕನ್ನಡದಲ್ಲಿ ಎರಡನೆಯ ವ್ಯಂಜನ ಸಾಮಾನ್ಯವಾಗಿ ಕೆಳಗೆ ಬರುತ್ತದೆ, ದೇವನಾಗರಿಯಲ್ಲಿ ಪಕ್ಕದಲ್ಲಿ ಸೇರುತ್ತದೆ\.]
+])
 
 #callout("neutral", "नोट", title: [छपाई के लिए \/ ಮುದ್ರಣಕ್ಕಾಗಿ], folded: false, depth: 0)[
 इन लिपियों में अक्षर जुड़कर नए रूप बनाते हैं, इसलिए फ़ॉन्ट और टाइपसेटर दोनों को #emph[शेपिंग] करनी पड़ती है। Typst यह HarfBuzz\-जैसी शेपिंग से अपने आप करता है। ಸರಿಯಾದ ಫಾಂಟ್ ಇಲ್ಲದಿದ್ದರೆ ಒತ್ತಕ್ಷರಗಳು ಮುರಿದು ಕಾಣುತ್ತವೆ\.
 ]
 
-#sec-heading(2, num: none, keep: true)[छपाई की बातें \/ ಮುದ್ರಣದ ವಿಷಯಗಳು]
+#sec-heading(2, num: none, keep: true, toc: [छपाई की बातें \/ ಮುದ್ರಣದ ವಿಷಯಗಳು])[छपाई की बातें \/ ಮುದ್ರಣದ ವಿಷಯಗಳು]
 
 #bullet-list(depth: 0, ([देवनागरी में #strong[शिरोरेखा] अक्षरों को ऊपर से जोड़ती है, और मात्राएँ ऊपर\-नीचे जाती हैं\; इसलिए पंक्तियों के बीच ज़्यादा जगह चाहिए।], [ಕನ್ನಡದ ಒತ್ತಕ್ಷರಗಳು ಸಾಲಿನ ಕೆಳಗೆ ಇಳಿಯುತ್ತವೆ\; ಸಾಲುಗಳ ನಡುವೆ ಹೆಚ್ಚು ಅಂತರ ಬೇಕು\.], [दोनों में बड़े\-छोटे अक्षर नहीं होते, इसलिए लेबल #emph[कैपिटल] की जगह थोड़े बड़े आकार में छपते हैं।], [ತಿರುಚಿದ \(italic) ಅಕ್ಷರಗಳು ಸಾಂಪ್ರದಾಯಿಕವಲ್ಲ\; ಒತ್ತು ನೀಡಲು ದಪ್ಪ ಅಕ್ಷರ ಬಳಸಲಾಗುತ್ತದೆ\.],))
 

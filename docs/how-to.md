@@ -67,7 +67,7 @@ or `mdpdf note.md --lang kn`. Devanagari and Kannada glyphs always draw, through
 
 Mermaid blocks need mermaid-cli and Chrome. Without them, `mdpdf` prints the diagram source as a code block.
 
-1. Install mermaid-cli 11: `npm install -g @mermaid-js/mermaid-cli@11`. The diagram styling is tuned for 11.x. Version 12 lays out and sizes nodes differently, so its diagrams print with text too small to read; any other major version prints a warning.
+1. Install mermaid-cli: `npm install -g @mermaid-js/mermaid-cli`. Versions 11 and 12 are supported and draw the same diagrams; any other major version prints a warning.
 2. Install Google Chrome. On macOS the default install path is found for you.
 3. If `mmdc` is not on your PATH, point to it: `export MDPDF_MMDC=/path/to/mmdc`.
 4. If Chrome lives elsewhere: `export PUPPETEER_EXECUTABLE_PATH=/path/to/chrome`.
@@ -97,6 +97,56 @@ A diagram that fails prints a warning and falls back to code. If mermaid-cli isn
 `mdpdf` looks for the file next to your note, then from the vault root, then by file name anywhere in the vault. A note embed prints inside a ruled block with its name above it. `#Heading` embeds only that section. Outside a vault, the search by name covers only two folder levels below the note (an `images/` folder beside it works). Symlinked folders are not followed, and a symlink leading out of the vault counts as not found. A file that is not a PNG, JPEG, GIF, WebP or SVG, or one that is damaged, is skipped with a warning. Embeds inside an embedded note do not expand. `|300` sets an image width in pixels.
 
 Ordinary `![caption](path.png)` works the same way. Remote URLs do not: they print a warning.
+
+## Print a wide table on a landscape page
+
+A table that can't be read in portrait moves to a landscape page by itself, with its heading. If it doesn't fit there either, it prints as one card per row. To choose landscape yourself:
+
+```md
+## Leaderboard {.landscape}
+
+| Rank | Project | … 15 columns … |
+```
+
+The section starts on a landscape page and the next section returns to portrait. For content that isn't a whole section, wrap it in `:::landscape` … `:::`. For a document that is landscape throughout, use `--orientation landscape` or `orientation: landscape` in front matter.
+
+## Add contents, a cover or a watermark
+
+```yaml
+toc: true          # contents after the title
+cover: true        # title page; numbering starts on the next page
+watermark: Draft   # light diagonal text on every page
+```
+
+The same work as flags: `mdpdf note.md --toc --cover --watermark Draft`.
+
+## Put a logo in the header
+
+```sh
+mdpdf note.md --logo ~/Downloads/brand.png
+```
+
+The logo prints top right on every page. PNG, JPEG, GIF, WebP and SVG work. A white logo made for a dark website disappears on light paper; use a dark version. In front matter, `logo: brand.png` finds the file next to the note or in the vault.
+
+## Start a section on a new page
+
+```md
+## Checklist {.pagebreak}
+```
+
+Or put `\newpage` on a line of its own wherever the page should break.
+
+## Refer to a figure or equation by number
+
+```md
+The skew is plain in [@fig:skew]; [@eq:ratio] measures it.
+
+![Rows per partition](skew.png){#fig:skew}
+
+$$S = \frac{\max n_i}{\bar n}$$ {#eq:ratio}
+```
+
+This prints "Fig. 1" and "(1)", whichever comes first in the note.
 
 ## Export PNG or SVG pages
 
@@ -137,7 +187,9 @@ This rewrites `tokens/tokens.css` and the syntax theme `code.tmTheme`. Commit bo
 ## Run the tests
 
 ```sh
-npm test
+npm test               # everything except drawing diagrams; never starts Chrome
+npm run test:browser   # the diagram tests: mermaid-cli and Chrome
+npm run test:all       # both
 ```
 
-Needs Typst on PATH. The diagram tests run only when `mmdc` is found, and skip otherwise. Type-check only: `npm run typecheck`.
+All need Typst on PATH. `npm test` is the one for CI: it gives the same result on any machine with Typst and Poppler. The browser tests depend on the mermaid-cli and Chrome versions installed, so run them where those are fixed, and skip them otherwise. They are written against mermaid-cli 12.2.0 with Puppeteer's chrome-headless-shell. Type-check only: `npm run typecheck`.

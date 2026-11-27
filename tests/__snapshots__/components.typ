@@ -2,6 +2,7 @@
 #let theme = (
   type: "default",
   cueSide: "left",
+  orientation: "portrait",
   lang: "en",
   devanagariScale: 1.1em,
   strongWeight: 600,
@@ -23,11 +24,11 @@
     k4: rgb("#8B8E97"),
   ),
   f: (
-    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
-    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math"),
+    text: ("Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    heading: ("Google Sans Flex Heading", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    display: ("Google Sans Flex Display", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    mono: ("Google Sans Code", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
+    serif: ("Instrument Serif", "Google Sans Flex", "Noto Sans Devanagari", "Noto Sans Kannada", "DejaVu Sans Mono", "New Computer Modern Math", "Noto Sans Symbols 2", "Noto Emoji"),
     serifWeight: 400,
     monoAdvance: 0.6,
     ascender: 0.966,
@@ -394,6 +395,16 @@
       caps: false,
       italic: false,
     ),
+    signature: (
+      size: 20pt,
+      leading: 24pt,
+      weight: 400,
+      tracking: 0em,
+      fill: rgb("#2A2D36"),
+      font: "serif",
+      caps: false,
+      italic: true,
+    ),
   ),
   s: (
     paragraph: 3mm,
@@ -405,6 +416,8 @@
     h4: (5mm, 1.5mm),
     h5: (4mm, 1mm),
     h6: (4mm, 1mm),
+    signatureAbove: 9mm,
+    signatureGap: 1.5mm,
     subtitleAbove: 1mm,
     dateAbove: 2mm,
     listItem: 1.2mm,
@@ -474,6 +487,9 @@
     tableNarrowFrom: 6,
     tableWholeBelow: 9,
     tableKeepRows: 3,
+    tableFloorSize: 6.5pt,
+    tableCardRow: 0.9,
+    tableShrinkTo: 0.8,
     tableParagraphGap: 1mm,
     footnoteNumberGap: 1.2mm,
     quoteRule: 0.75pt,
@@ -496,6 +512,15 @@
     inlineCodeScale: 0.86em,
     inlineMathScale: 1.05em,
     keepWithNext: 64pt,
+    logoHeight: 7mm,
+    watermarkSize: 110pt,
+    watermarkAngle: -30deg,
+    watermarkFill: rgb("#DAD4C5"),
+    kbdStroke: 0.5pt,
+    kbdRadius: 1.5pt,
+    tocIndent: 6mm,
+    tocBelow: 6mm,
+    coverTitleAt: 0.38,
   ),
   looks: (
     neutral: (
@@ -539,15 +564,17 @@
   labels: (
     figure: "Fig.",
     continued: "continued",
+    contents: "contents",
   ),
 )
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in) = make(theme)
-#show: mdpdf.with(locator: [notes], series: [vault], author: "Rv")
+#let chrome = (locator: [notes], series: [vault], author: "Rv", watermark: none, logo: none, logo-format: none, cover: false)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#show: mdpdf
 #title-block([Obsidian components], subtitle: [Every element mdpdf sets, beside the Markdown that produces it], date: [2 November 2026])
 
-#sec-heading(2, num: none, keep: true)[Main section]
+#sec-heading(2, num: none, keep: true, toc: [Main section])[Main section]
 
-#sec-heading(3, num: none, keep: true)[Subsection]
+#sec-heading(3, num: none, keep: true, toc: [Subsection])[Subsection]
 
 #sec-heading(4, num: none, keep: true)[Label level]
 
@@ -557,7 +584,7 @@
 
 The slowest task read 9\.1 GB of shuffle data, #strong[forty times] the median, while #emph[nothing else] on the node was #emph[#strong[busy]]\. #struck[Executor memory] was not the cause\; #marked[the partition was]\. The fix touched #icode("spark.sql.adaptive") only and took #imath("S = n_{max}/\\bar n") from 76 to 3\. Background is in Adaptive Query Execution #tag("spark"), and every threshold is in the #link-note("https://spark.apache.org/docs/latest/sql-performance-tuning.html")[tuning guide]#note-sep()#note("mdpdf-fn-2")[Ordinary footnotes and link footnotes share one numbering\.], with defaults for 3\.5\. Hidden
 
-#sec-heading(2, num: none, keep: true)[Lists and tasks]
+#sec-heading(2, num: none, keep: true, toc: [Lists and tasks])[Lists and tasks]
 
 #bullet-list(depth: 0, ([Shuffle read size
 
@@ -579,7 +606,7 @@ Nested quotes add a rule\.
 ]
 ]
 
-#sec-heading(2, num: none, keep: true)[Blocks]
+#sec-heading(2, num: none, keep: true, toc: [Blocks])[Blocks]
 
 #note-embed("Spark shuffle basics › Exchange")[
 An exchange is the boundary between two stages\. Every row is hashed on the shuffle key and written to the partition that hash selects, so rows with the same key always meet on the same executor\.
@@ -597,7 +624,7 @@ Rows cross the network\.
 
 #code-block(3, "plain block, no strip", lang: none, label: none, title: none, cont: ())
 
-#md-table(("left", "right", "right", "right",), (47.9, 45.9, 26.6, 26.6,), (47.9, 45.9, 26.6, 28.5,), (([Partition], [Rows], [Share], [Spill],), ([#strong[117]], [#cell-data[9,120,400]], [#cell-data[38\.0%]], [9\.1 GB],), ([#strong[116]], [#cell-data[118,900]], [#cell-data[0\.5%]], [#cell-data[0]],), ([Median], [#cell-data[119,050]], [#cell-data[0\.5%]], [#cell-data[0]],),))
+#md-table(("left", "right", "right", "right",), (47.9, 45.9, 26.6, 26.6,), (47.9, 45.9, 26.6, 28.5,), (([Partition], [Rows], [Share], [Spill],), ([#strong[117]], [#cell-data[9,120,400]], [#cell-data[38\.0%]], [9\.1 GB],), ([#strong[116]], [#cell-data[118,900]], [#cell-data[0\.5%]], [#cell-data[0]],), ([Median], [#cell-data[119,050]], [#cell-data[0\.5%]], [#cell-data[0]],),), words: ((("l", "Partition"), ("t", "Median")), (("l", "Rows"), ("m", "9,120,400")), (("l", "Share"), ("m", "38.0%")), (("l", "Spill"), ("t", "9."), ("m", "0")),), lines: ((("t", "Median"),), (("m", "9,120,400"),), (("m", "38.0%"),), (("t", "9.1 GB"), ("m", "0")),), can-flip: true)
 
 #display-math("S = \\frac{\\max_i n_i}{\\bar n}")
 
@@ -607,7 +634,7 @@ Rows cross the network\.
 
 #file-ref("recording.mp3")
 
-#sec-heading(2, num: none, keep: true)[Callouts]
+#sec-heading(2, num: none, keep: true, toc: [Callouts])[Callouts]
 
 #callout("neutral", "NOTE", title: none, folded: false, depth: 0)[
 AQE needs Spark 3\.0 or later\. Splitting skewed join partitions needs 3\.2\.
