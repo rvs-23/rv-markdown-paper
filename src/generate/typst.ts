@@ -8,7 +8,7 @@ import type {
 } from "mdast";
 import { parseMarkdown, type CalloutNode, type EmbedNode } from "../parse/markdown.js";
 import type { ResolvedOptions } from "../options.js";
-import { bodyWidthMm, labelFor, resolveTheme, toTypst, type Tokens } from "../theme.js";
+import { bodyWidthMm, labelFor, resolveTheme, textWidthMm, toTypst, type Tokens } from "../theme.js";
 import { escapeMarkup, str } from "./escape.js";
 import { wrapCode } from "./code-wrap.js";
 import { latexProblem, unknownCommands } from "./latex.js";
@@ -36,6 +36,8 @@ interface Ctx {
   footnotes: Map<string, FootnoteDefinition>;
   /** Width available to the block being generated, for code wrapping. */
   widthMm: number;
+  /** Orientation of the page being generated. */
+  orient: ResolvedOptions["orientation"];
   listDepth: number;
   calloutDepth: number;
   embedDepth: number;
@@ -64,7 +66,7 @@ interface Ctx {
   eq: number;
   /** Cross-reference ids already placed; a repeated id is ignored with a warning. */
   ids: Set<string>;
-  /** Quotes, margin notes, summary bands and step bodies around the current block. */
+  /** Quotes, margin notes, summary bands, step bodies and footnotes around the current block. */
   containerDepth: number;
   /** Section numbers for a lesson's `##` rows, assigned in reading order. */
   sectionNums: Map<Heading, string> | null;
@@ -87,7 +89,7 @@ export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: D
   const page = tokens.page[o.pageSize];
   const ctx: Ctx = {
     o, mathAsCode: meta.mathAsCode ?? false, tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
-    widthMm: bodyWidthMm(tokens, o, o.orientation),
+    widthMm: bodyWidthMm(tokens, o, o.orientation), orient: o.orientation,
     cueMm: page.cue, noted: new Set(), fnScope: "mdpdf-fn", embeds: 0, expanding: new Set(), warnings, inTable: false, headerNotes: null, row: 0, tables: 0, eq: 0, ids: new Set(), containerDepth: 0, sectionNums: null, knownIds: collectIds(tree),
   };
   collectFootnotes(tree, ctx);
@@ -160,7 +162,8 @@ function blocksOut(nodes: RootContent[], ctx: Ctx): string {
         pre += `\n\n${p.startsWith("#lead-in[") ? p : `#lead-in[${p}]`}`;
       }
       const tbl = table(nodes[i + 1 + intro] as Table, ctx);
-      out.push(tbl.replace(/\)$/, `, pre: [\n${pre}\n])`));
+      // Reopen the call's closing bracket. Not `replace`: it would read `$'` in the text as a pattern.
+      out.push(`${tbl.slice(0, -1)}, pre: [\n${pre}\n])`);
       i += 1 + intro;
       continue;
     }
@@ -203,7 +206,7 @@ function introducesTable(n: RootContent, next: RootContent | undefined, ctx: Ctx
 
 /**
  * True inside anything Typst treats as a container (callout, list, embed, quote,
- * margin note, summary band, step body), where a page break or a page of another
+ * margin note, summary band, step body, footnote), where a page break or a page of another
  * orientation is not allowed.
  */
 function nested(ctx: Ctx): boolean {
@@ -271,7 +274,10 @@ function widthFor(ctx: Ctx, orient: "portrait" | "landscape"): number {
 function orientOut(d: Directive, ctx: Ctx, render: (nodes: RootContent[]) => string): string {
   if (nested(ctx)) return render(d.children);
   const name = d.name.toLowerCase() as "landscape" | "portrait";
+  const outer = ctx.orient;
+  ctx.orient = name;
   const inner = withWidth(ctx, widthFor(ctx, name), () => render(d.children));
+  ctx.orient = outer;
   return `#orient(${str(name)})[\n${inner}\n]`;
 }
 
@@ -845,6 +851,22 @@ export function inline(input: PhrasingContent[], ctx: Ctx): string {
   return out;
 }
 
+/**
+ * A footnote's paragraphs and blocks. It prints at the foot of the page at the full
+ * text width, so nothing about the place that cites it (list depth, callout, table
+ * header, narrow cue) may carry over.
+ */
+function footnoteBody(def: FootnoteDefinition, ctx: Ctx): string {
+  const saved = { widthMm: ctx.widthMm, listDepth: ctx.listDepth, calloutDepth: ctx.calloutDepth, inTable: ctx.inTable, headerNotes: ctx.headerNotes };
+  // Twice the number column leaves room for three-digit numbers, which widen it.
+  const widthMm = textWidthMm(ctx.tokens, ctx.o.pageSize, ctx.orient) - 2 * ctx.tokens.component.footnote.numberColumn;
+  Object.assign(ctx, { widthMm, listDepth: 0, calloutDepth: 0, inTable: false, headerNotes: null });
+  const body = inContainer(ctx, () =>
+    def.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).filter(Boolean).join("\n\n"));
+  Object.assign(ctx, saved);
+  return body;
+}
+
 function inlineNode(n: PhrasingContent, ctx: Ctx): string {
   switch (n.type) {
     case "text": return textOut(n.value, ctx);
@@ -873,7 +895,7 @@ function inlineNode(n: PhrasingContent, ctx: Ctx): string {
       if (ctx.noted.has(key)) return `#note-again(${str(key)})`;
       ctx.noted.add(key);
       ctx.expanding.add(n.identifier);
-      const body = def.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).join(" ");
+      const body = footnoteBody(def, ctx);
       ctx.expanding.delete(n.identifier);
       if (ctx.headerNotes) {
         ctx.headerNotes.push(`#note(${str(key)})[${body}]`);

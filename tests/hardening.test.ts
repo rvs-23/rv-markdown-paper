@@ -179,3 +179,74 @@ describe("review 2026-11-09", () => {
     expect(r.typst.match(/#cell-data\[/g)).toHaveLength(2);
   });
 });
+
+describe("review 2026-12-22", () => {
+  it("dollar signs in a heading and intro line above a table print as written", async () => {
+    const r = await render({ "note.md": "## Revenue ($'000) and $&\n\nUse `$$`:\n\n| a | b |\n|---|---|\n| 1 | 2 |\n" });
+    expect(r.typst).toContain("[Revenue \\(\\$'000) and \\$&]");
+    expect(r.typst).toContain('Use #icode("$$"):');
+  });
+
+  it("an unclosed %% prints as text with a warning, and keeps the rest of the note", async () => {
+    const r = await render({ "note.md": "A %%gone%% b.\n\nUses 100%% here.\n\n## After\n\nKept.\n" }, {}, false);
+    expect(r.typst).not.toContain("gone");
+    expect(r.typst).toContain("Uses 100%% here");
+    expect(r.typst).toContain("Kept");
+    expect(r.warnings).toEqual(['odd number of %% marks, so the last prints as text (a stray one may be further up): "%% here."']);
+  });
+
+  it("an unclosed %% before a code block leaves the block whole", () => {
+    const src = "a %% b\n\n```\ncode ^id\n```\n\nEnd ^id";
+    expect(preprocess(src)).toBe("a %% b\n\n```\ncode ^id\n```\n\nEnd");
+  });
+
+  it("a one-line triple-backtick span doesn't open a fence", () => {
+    expect(preprocess("```npm run dev``` starts it %%a%%\n\n%%private%%\n\nEnd ^blk")).toBe("```npm run dev``` starts it \n\n\n\nEnd");
+  });
+
+  it("a footnote keeps its lists, code, tables and paragraphs", async () => {
+    const wide = `| ${"col | ".repeat(14)}\n    |${"---|".repeat(14)}\n    | ${"Establishment | ".repeat(14)}`;
+    const r = await render({
+      "note.md": `A[^a] b[^b] c[^c].\n\n[^a]: Before:\n\n    - item\n\n    1. one\n\n[^b]: See:\n\n    \`\`\`sh\n    ${"x".repeat(300)}\n    \`\`\`\n\n[^c]: First.\n\n    Second.\n\n    ${wide}\n`,
+    });
+    // Typst warns when it drops a block; a table there must not try to start a landscape page.
+    expect(r.warnings.filter((w) => /block may not occur|converge/.test(w))).toEqual([]);
+    expect(r.typst).toMatch(/First\\\.\n\nSecond\\\./);
+    expect(r.typst).toContain("can-flip: false");
+  });
+
+  it("a footnote is set the same wherever it is cited", async () => {
+    const defs = `[^l]:\n\n    1. alpha\n\n    > [!tip]\n    > Said.\n\n    \`\`\`\n    ${"word ".repeat(16)}end\n    \`\`\`\n`;
+    const body = (typst: string) => /#note\("[^"]+"\)\[([\s\S]*?cont: \([^)]*\)\))\]/.exec(typst)?.[1];
+    const plain = body((await render({ "note.md": `Text[^l].\n\n${defs}` })).typst);
+    expect(plain).toContain("#num-list(depth: 0");
+    expect(plain).toContain("cont: ()");
+    for (const cite of ["1. item\n   - deeper[^l]", "> [!note]\n> Text[^l].", "| a[^l] | b |\n|---|---|\n| 1 | 2 |"]) {
+      expect(body((await render({ "note.md": `${cite}\n\n${defs}` })).typst)).toBe(plain);
+    }
+    const cue = await render({ "note.md": `## S\n\n:::margin\nCue[^l]\n:::\n\nBody.\n\n${defs}` }, { type: "lesson" });
+    expect(body(cue.typst)).toBe(plain);
+  });
+
+  it("a footnote with a table, cited in a table header, is defined once", async () => {
+    const r = await render({ "note.md": `| Col[^t] | Other[^u] |\n|---|---|\n${"| a | b |\n".repeat(90)}\nAgain[^t] and[^u].\n\n[^t]: See:\n\n    | x | y |\n    |---|---|\n    | 1 | 2 |\n\n[^u]: Plain.\n` });
+    expect(r.typst.match(/#note\("mdpdf-fn-t"\)/g)).toHaveLength(1);
+    expect(r.typst).toMatch(/notes: \[#note\("mdpdf-fn-t"\)[\s\S]*#note\("mdpdf-fn-u"\)/);
+  });
+
+  it("an embed of another file type prints its name, not its contents", async () => {
+    const r = await render({
+      "note.md": "![[board.canvas]]\n\n![[photo.heic]]\n\n![[v1.2 plan]]\n\n![[long]]\n",
+      "board.canvas": '{"text":"SENTINEL"}',
+      "photo.heic": Buffer.from([0, 255, 1, 254]),
+      "v1.2 plan.md": "Dotted note body.\n",
+      "long.md": "Plain note body.\n",
+    });
+    expect(r.typst).not.toContain("SENTINEL");
+    expect(r.typst).toContain('#file-ref("board.canvas")');
+    expect(r.typst).toContain('#file-ref("photo.heic")');
+    expect(r.typst).toContain("Dotted note body");
+    expect(r.typst).toContain("Plain note body");
+    expect(r.warnings.filter((w) => w.includes("only its name prints"))).toHaveLength(2);
+  });
+});

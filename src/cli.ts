@@ -8,6 +8,7 @@ import { FLAGS, OptionError, type CliLayer, type Flag } from "./options.js";
 import { prepare } from "./convert.js";
 import { compile, formatOf, OutputError, TypstError } from "./render.js";
 import { mermaidRenderer } from "./prepare/mmdc.js";
+import { isNoteFile } from "./prepare/vault.js";
 
 const HELP = `mdpdf: one Markdown file in, one PDF out.
 
@@ -68,6 +69,8 @@ async function main(argv: string[]): Promise<number> {
   const input = positionals[0]!;
   if (!existsSync(input)) throw new OutputError(`no such file: ${input}`);
   if (statSync(input).isDirectory()) throw new OutputError(`expected a Markdown file, got a folder: ${input}`);
+  // Output never ends in these, so a run can't overwrite its own input.
+  if (!isNoteFile(input)) throw new OutputError(`expected a Markdown file (.md or .markdown), got ${basename(input)}`);
   const layer: CliLayer = {};
   for (const flag of Object.keys(FLAGS) as Flag[]) if (values[flag] !== undefined) layer[flag] = values[flag];
   for (const flag of switches) if (values[`no-${flag}`]) layer[flag] = false;

@@ -62,4 +62,19 @@ describe("cli", () => {
     expect(existsSync(join(dir, "note.pdf"))).toBe(true);
     expect(existsSync(join(other, "note.pdf"))).toBe(false);
   });
+  it("a file that isn't Markdown exits 2 and is left alone", () => {
+    for (const name of ["report.pdf", "source.typ"]) {
+      const file = join(dir, name);
+      writeFileSync(file, "ORIGINAL");
+      const r = run(name.endsWith(".typ") ? [file, "--typst"] : [file]);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain("expected a Markdown file");
+      expect(readFileSync(file, "utf8")).toBe("ORIGINAL");
+    }
+  });
+  it("a .markdown file is a note", () => {
+    const file = join(dir, "long.markdown");
+    writeFileSync(file, "# Title\n");
+    expect(run([file, "--typst"]).code).toBe(0);
+  });
 });

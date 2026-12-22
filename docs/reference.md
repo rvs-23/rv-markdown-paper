@@ -6,7 +6,7 @@
 mdpdf <note.md> [-o out.pdf|out.png|out.svg] [options]
 ```
 
-One input file. Zero or several is a usage error.
+One input file, ending in `.md` or `.markdown`. Zero, several or another type is a usage error.
 
 There are two page styles. `default` sets a plain Obsidian note in one column. `lesson` is Cornell style: headings and `:::margin` notes go in a cue column beside the body (see [Lesson structure](#lesson-structure)).
 
@@ -86,7 +86,7 @@ Output is deterministic: same input, same bytes, given the same Typst version (a
 |---|---|
 | 0 | Success, or help or version printed. |
 | 1 | Other failure: invalid front matter YAML, unexpected error. |
-| 2 | Usage error: unknown flag, bad value, wrong number of inputs, missing input file, input that is a directory, bad output extension, output that cannot be written. |
+| 2 | Usage error: unknown flag, bad value, wrong number of inputs, missing input file, input that is a directory or not Markdown, bad output extension, output that cannot be written. |
 | 3 | Typst failed, or Typst was not found. |
 
 Warnings go to stderr, prefixed `mdpdf: warning:` or `typst:`. They do not change the exit code.
@@ -221,10 +221,10 @@ Inline and one-line forms such as `5:45` stay plain text.
 | `[[Note]]`, `[[Note\|alias]]` | The alias, or the target, as plain text. `Note#Heading` shows as `Note › Heading`. No link. |
 | `![[image.png]]`, `![[image.png\|300]]` | Image. A paragraph holding only an embed is a figure. |
 | `![[Note]]`, `![[Note#Heading]]` | Note embed, see below. |
-| `![[file.pdf]]` and audio or video files | The file name in grey. |
+| `![[file.pdf]]`, audio, video and any other file that is not a note or a supported image | The file name in grey. Types mdpdf does not know, such as `.canvas` and `.heic`, also give a warning. |
 | `#tag` | Mono, accent colour. Needs a start of text, space or `(` before it, and at least one letter. |
 | `==text==` | Highlight, tone p11. The markers cannot touch space inside. May wrap bold or italic. |
-| `%%comment%%` | Removed, on one line or across lines. Not inside code. |
+| `%%comment%%` | Removed, on one line or across lines. Not inside code. A `%%` that is never closed prints as text, with a warning. |
 | `^block-id` at the end of a line | Removed. |
 | `{#id .class}` after a heading, image or display maths | Removed (Pandoc attributes from older notes). |
 
@@ -234,7 +234,7 @@ A note embed prints in a block with a left rule and the note's name (and heading
 
 ### Footnotes and links
 
-- `[^1]` with `[^1]: text` prints a page footnote, numbered by position. One cited in a table header prints once, even when the header repeats on later pages or the table sets as cards. A second reference to the same note points back to the first. Two markers side by side get a comma between them, so notes 1 and 2 never read as 12. An undefined reference prints as written.
+- `[^1]` with `[^1]: text` prints a page footnote, numbered by position. It can hold several paragraphs, lists, code and tables. One cited in a table header prints once, even when the header repeats on later pages or the table sets as cards. A second reference to the same note points back to the first. Two markers side by side get a comma between them, so notes 1 and 2 never read as 12. An undefined reference prints as written.
 - Two footnote markers in a row print with a comma between them (¹,²).
 - `[text](url)` prints underlined text and the URL as a footnote, without `https://` or a trailing `/`. `[text]()` prints the text alone.
 - Reference links and images, `[text][ref]`, `[ref][]`, `[ref]` and `![alt][ref]`, use the note's `[ref]: url` definitions and print as their inline forms.
