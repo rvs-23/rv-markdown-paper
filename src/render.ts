@@ -153,7 +153,7 @@ export async function undrawable(paths: string[], root: string, format?: string)
 
 /** The formulas mitex can't set, each with its error. Tried only after a build has stopped on one. */
 export function badFormulas(formulas: string[], root: string): Promise<Map<string, string>> {
-  return failing(formulas, (tex) => `#mi(${str(tex)})`, root, '#import "@preview/mitex:0.2.6": mi');
+  return failing(formulas, (tex) => `#mi(${str(tex)})`, root, '#import "@preview/mitex:0.2.8": mi');
 }
 
 export interface Position {

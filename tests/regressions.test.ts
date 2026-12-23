@@ -107,7 +107,7 @@ describe("review regressions", () => {
 
 describe("final review regressions", () => {
   it("unsupported LaTeX prints as code instead of failing", async () => {
-    const r = await render("$$\\mathscr{L} = 1$$\n\nInline $\\mathscr{K}$ too.\n");
+    const r = await render("$$\\nosuchcommand{L} = 1$$\n\nInline $\\nosuchcommand{K}$ too.\n");
     expect(r.warnings.some((w) => w.includes("unsupported LaTeX"))).toBe(true);
   });
 
