@@ -1,6 +1,6 @@
 /** The pipeline: read → options → parse → prepare → generate → compile. */
 import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 import type { Heading, PhrasingContent, Root } from "mdast";
 import { resolveOptions, type CliLayer, type ResolvedOptions } from "./options.js";
 import { splitFrontMatter } from "./parse/frontmatter.js";
@@ -8,7 +8,7 @@ import { parseMarkdown } from "./parse/markdown.js";
 import { dropUndrawable, imageFormat, isImage, prepareAssets } from "./prepare/assets.js";
 import { uncovered } from "./prepare/coverage.js";
 import { mermaidBlocks, prepareMermaid, type MermaidLook, type Renderer } from "./prepare/mermaid.js";
-import { FileIndex, findVault } from "./prepare/vault.js";
+import { FileIndex, findVault, rootPath } from "./prepare/vault.js";
 import { generate, type DocMeta } from "./generate/typst.js";
 import { undrawable } from "./render.js";
 import { bodyWidthMm, loadTokens, type Tokens } from "./theme.js";
@@ -40,9 +40,13 @@ export function formatDate(v: unknown): string | undefined {
   return String(v);
 }
 
-/** One warning naming up to ten characters no bundled font covers. */
-function coverageWarning(body: string, warnings: string[]): void {
-  const missing = uncovered(body);
+/**
+ * One warning naming up to ten characters no bundled font covers. `typst` is the
+ * generated source: all that prints, front matter and embedded notes included, and
+ * nothing that doesn't, once file paths and footnote names are taken out.
+ */
+function coverageWarning(typst: string, warnings: string[]): void {
+  const missing = uncovered(typst.replace(/read\("(?:[^"\\]|\\.)*", encoding: none\)|#note(?:-again)?\("(?:[^"\\]|\\.)*"/g, ""));
   if (!missing.length) return;
   const label = (c: string) => `${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")})`;
   const more = missing.length > 10 ? `, and ${missing.length - 10} more` : "";
@@ -109,7 +113,9 @@ async function loadLogo(logo: string | undefined, fromCli: boolean, notePath: st
     warnings.push(`logo can't be drawn: ${logo} (Typst can't decode it)`);
     return undefined;
   }
-  return { data: b.toString("base64"), format };
+  // Typst reads a logo in the vault itself; decoding base64 in the template is slow.
+  const inside = rootPath(index.root, file);
+  return inside.startsWith("/../") || isAbsolute(inside.slice(1)) ? { data: b.toString("base64"), format } : { path: inside, format };
 }
 
 /**
@@ -125,13 +131,13 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
   const options = resolveOptions(cli, fm.data, warnings);
   const vault = findVault(path);
   const index = new FileIndex(vault.root, { isVault: vault.isVault, warnings });
-  coverageWarning(fm.body, warnings);
 
   const tokens = loadTokens();
   const tree = parseMarkdown(fm.body, warnings);
   // Obsidian notes often keep the title in front matter (or the file name) instead of a `#` heading.
   const fmTitle = text(fm.data.title);
-  const title = takeTitle(tree) ?? (fmTitle ? [{ type: "text" as const, value: fmTitle }] : null);
+  const titleHeading = takeTitle(tree);
+  const title = titleHeading ?? (fmTitle ? [{ type: "text" as const, value: fmTitle }] : null);
   prepareAssets(tree, path, index, warnings);
   // The title left the tree before preparation; its images are prepared too.
   const titleTree: Root | null = title ? { type: "root", children: [{ type: "paragraph", children: title }] } : null;
@@ -145,6 +151,7 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
   const meta: DocMeta = {
     badMath,
     title,
+    titleIsHeading: titleHeading !== null,
     subtitle: text(fm.data.subtitle),
     date: formatDate(fm.data.date),
     locator: text(fm.data.locator) ?? basename(dirname(path)),
@@ -154,6 +161,7 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
   meta.logo = await loadLogo(options.logo, cli.logo !== undefined, path, index, warnings);
   const formulas = new Set<string>();
   const typst = generate(tree, options, tokens, meta, warnings, formulas);
+  coverageWarning(typst, warnings);
   // One problem can be met twice (a heading renders for the body and the contents).
   return { typst, root: vault.root, options, warnings: [...new Set(warnings)], formulas: [...formulas] };
 }

@@ -24,13 +24,19 @@ npm install && npm run build
 node bin/mdpdf.js --help
 ```
 
-To install `mdpdf` as a command without a `node_modules` folder in this one (useful when it lives in iCloud):
+To use `mdpdf` as a command from any folder:
+
+```sh
+npm link
+```
+
+It runs the code in this folder, so after a change run `npm run build`. To install a separate copy instead:
 
 ```sh
 npm pack --pack-destination /tmp && npm install -g /tmp/rv-md-paper-1.0.0.tgz
 ```
 
-Run it again after changing the code.
+Run that again after changing the code.
 
 ## Use
 

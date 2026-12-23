@@ -78,6 +78,8 @@ The vault is the nearest parent folder that holds `.obsidian`. With none, it is 
 | `.png` | One file per page, `out.png` becomes `out-1.png`, `out-2.png`. 144 ppi. |
 | `.svg` | One file per page, same naming. |
 
+An export with fewer pages than the last one leaves the extra files in place and warns, naming them.
+
 Output is deterministic: same input, same bytes, given the same Typst version (and mermaid-cli and Chrome versions for diagrams). See [Explanation](explanation.md).
 
 ## Exit codes
@@ -158,11 +160,11 @@ A paragraph that holds only an image, `![caption](path)` or `![[path]]`, becomes
 
 ### Maths
 
-`$x^2$` inline and `$$x^2$$` display, in LaTeX through the vendored mitex package. Display maths is centred and numbered `(1)`, `(2)`. `$$` on one line, alone in its paragraph, is display maths.
+`$x^2$` inline and `$$x^2$$` display, in LaTeX through the vendored mitex package. Display maths is centred and numbered `(1)`, `(2)`. `$$` on one line, alone in its paragraph, is display maths. A single `$$` in the middle of a line prints as text.
 
 A `$` is not maths when whitespace follows the opening one, whitespace precedes the closing one, or a digit follows the closing one. `$5 and $10` prints as text.
 
-A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked.
+A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked. `Vmatrix` prints as code for now, because mitex and Typst 0.15 disagree on its brackets.
 
 ### Mermaid
 
@@ -208,7 +210,6 @@ A space after `:::` is accepted. Directive names:
 - `:::margin` is a cue in a lesson, and a quiet aside in the default type. `:::margin[Term]` leads the note with **Term**, as writing `**Term**` first would.
 - `:::summary` is the summary band in a lesson.
 - `:::signature` is a sign-off. Its last line is the name, set in the serif italic like a signature; any lines before it (`Warm regards,`) print as body text above it. Formatting on the name is dropped. It stays whole on one page.
-- `:::signature` is a sign-off. Its last line is the name, set in the serif italic like a signature; the lines before it (`Warm regards,`) print as body text above it. Formatting on the name is dropped. It stays whole on one page.
 - `:::landscape` and `:::portrait` print their body on pages of that orientation; see [Page orientation](#page-orientation).
 - Any other name prints its body with no wrapper.
 
@@ -219,6 +220,7 @@ Inline and one-line forms such as `5:45` stay plain text.
 | Syntax | Result |
 |---|---|
 | `[[Note]]`, `[[Note\|alias]]` | The alias, or the target, as plain text. `Note#Heading` shows as `Note › Heading`. No link. |
+| `[[#Heading]]`, `[[#Heading\|alias]]` | The same plain text, linked to that heading in this note. |
 | `![[image.png]]`, `![[image.png\|300]]` | Image. A paragraph holding only an embed is a figure. |
 | `![[Note]]`, `![[Note#Heading]]` | Note embed, see below. |
 | `![[file.pdf]]`, audio, video and any other file that is not a note or a supported image | The file name in grey. Types mdpdf does not know, such as `.canvas` and `.heic`, also give a warning. |
@@ -235,10 +237,10 @@ A note embed prints in a block with a left rule and the note's name (and heading
 ### Footnotes and links
 
 - `[^1]` with `[^1]: text` prints a page footnote, numbered by position. It can hold several paragraphs, lists, code and tables. One cited in a table header prints once, even when the header repeats on later pages or the table sets as cards. A second reference to the same note points back to the first. Two markers side by side get a comma between them, so notes 1 and 2 never read as 12. An undefined reference prints as written.
-- Two footnote markers in a row print with a comma between them (¹,²).
 - `[text](url)` prints underlined text and the URL as a footnote, without `https://` or a trailing `/`. `[text]()` prints the text alone.
+- `[text](#heading)` prints underlined text that jumps to that heading, with no footnote. The name can be GitHub's (`#my-heading`; a repeated heading adds `-1`, `-2`) or Obsidian's (`#My%20Heading`). A name that no heading has prints the text and warns. Inside an embedded note, links reach only that note's headings.
 - Reference links and images, `[text][ref]`, `[ref][]`, `[ref]` and `![alt][ref]`, use the note's `[ref]: url` definitions and print as their inline forms.
-- A bare URL, or a link whose text is its URL (or its address, for `mailto:`), prints in mono, with no footnote. Other `mailto:` links get the address as their footnote.
+- A bare URL, or a link whose text is its URL (or its address, for `mailto:`), prints in mono, with no footnote, and can be clicked. Other `mailto:` links get the address as their footnote.
 
 ### Cross-references
 
@@ -254,7 +256,7 @@ A note embed prints in a block with a left rule and the note's name (and heading
 
 ### Symbols
 
-Symbols such as ❗ ✓ ✗ ⚠ ★ ☐ ☑ and emoji such as 🚩 ✅ ❌ print in the text's own ink colour. Each fallback list ends with Typst's built-in DejaVu Sans Mono and New Computer Modern Math, then the bundled Noto Sans Symbols 2 and Noto Emoji, so a symbol prints from the first of these that has it (✓ ✗ ⚠ come from DejaVu). Colour emoji are not supported.
+Symbols such as ❗ ✓ ✗ ⚠ ★ ☐ ☑ and emoji such as 🚩 ✅ ❌ print in the text's own ink colour. Each fallback list ends with Typst's built-in DejaVu Sans Mono and New Computer Modern Math, then the bundled Noto Sans Symbols 2 and Noto Emoji, so a symbol prints from the first of these that has it (✓ ✗ ⚠ come from DejaVu). Colour emoji are not supported. A character that prints but that no bundled font has gets a warning, wherever it comes from: the text, the front matter or an embedded note.
 
 ## Page orientation
 

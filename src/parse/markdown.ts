@@ -63,7 +63,10 @@ export function preprocess(src: string, warnings?: string[], literal?: { line: n
   let fence: string | null = null;
   let inComment = false;
   let opened = { line: 0, col: 0 };
-  let inMath = false;
+  // The kind of `$$` maths a line is in. "block" opened a line and runs to its closing
+  // `$$`; "inline" opened further along one, so it ends with its paragraph or heading,
+  // or where a block opens.
+  let inMath: "block" | "inline" | null = null;
   // Indented code: starts after a blank line, outside a list, and runs until a
   // line indented less than four columns.
   let prevBlank = true;
@@ -95,6 +98,7 @@ export function preprocess(src: string, warnings?: string[], literal?: { line: n
       else if (!blank && !deep && prevBlank) inList = false;
     }
     prevBlank = blank;
+    if (inMath === "inline" && bare.trim() === "") inMath = null;
     if (indented) {
       out.push(line);
       continue;
@@ -140,7 +144,10 @@ export function preprocess(src: string, warnings?: string[], literal?: { line: n
     let dollars = 0;
     outsideCode(res, (part) => ((dollars += (part.match(/\$\$/g) ?? []).length), part));
     if (!inMath && !dollars) res = res.replace(/\s+\^[A-Za-z0-9-]+\s*$/, "");
-    if (dollars % 2) inMath = !inMath;
+    if (dollars % 2) {
+      const opensLine = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)*\$\$/.test(bare);
+      inMath = inMath === "block" ? null : opensLine ? "block" : inMath ? null : "inline";
+    }
     // Pandoc-style attributes: most are dropped. `{.pagebreak}`, `{.landscape}` and
     // `{.portrait}` on a `##`–`######` heading stay on the heading for headingClasses
     // to read from the parsed tree. `{#fig:x}` / `{#eq:y}` ids become marker comments
@@ -154,6 +161,7 @@ export function preprocess(src: string, warnings?: string[], literal?: { line: n
     // A heading may sit in a quote, callout or list item: test it after the prefix.
     const afterPrefix = res.slice(lead[1]!.length);
     const heading = /^ {0,3}#{1,6}\s/.test(afterPrefix);
+    if (heading && inMath === "inline") inMath = null;
     if (heading || /\$\$/.test(res)) {
       const m = /\s*\{([#.][^}]*)\}\s*$/.exec(res);
       if (m) {
@@ -264,7 +272,10 @@ function splitText(value: string): PhrasingContent[] {
       if (start > last) out.push({ type: "text", value: value.slice(last, start) });
       const [target, alias] = m[2].split("|");
       const shown = alias ?? (target ?? "").replace(/#\^?/, " › ").replace(/^ › /, "");
-      out.push({ type: "text", value: shown });
+      const text: PhrasingContent = { type: "text", value: shown };
+      // `[[#Heading]]` points inside this note; a link to another note is its text.
+      const here = /^#(?!\^)/.test(target ?? "");
+      out.push(here ? { type: "link", url: target!, data: { wiki: true } as object, children: [text] } : text);
     } else if (m[3] !== undefined) {
       if (start > last) out.push({ type: "text", value: value.slice(last, start) });
       out.push({ type: "highlight", children: [{ type: "text", value: m[3] }] });

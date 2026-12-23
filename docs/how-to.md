@@ -136,6 +136,17 @@ The logo prints top right on every page. PNG, JPEG, GIF, WebP and SVG work. A wh
 
 Or put `\newpage` on a line of its own wherever the page should break.
 
+## Link to a heading in the same note
+
+```md
+## Contents
+
+- [[#Setup]]
+- [Results](#results)
+```
+
+Both jump to the heading in the PDF, with no footnote. `[[#Setup]]` prints as plain text and `[Results](#results)` underlined. For a contents list with page numbers, use `toc: true` instead.
+
 ## Refer to a figure or equation by number
 
 ```md
@@ -155,7 +166,7 @@ mdpdf note.md -o pages.png    # pages-1.png, pages-2.png, ...
 mdpdf note.md -o pages.svg
 ```
 
-PNG renders at 144 ppi.
+PNG renders at 144 ppi. If an earlier export to the same name had more pages, the extra files stay, and a warning names them.
 
 ## See the generated Typst
 

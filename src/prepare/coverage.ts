@@ -31,7 +31,7 @@ function covered(cp: number, r: [number, number][]): boolean {
 export function uncovered(text: string): string[] {
   const r = load();
   const out = new Set<string>();
-  for (const ch of text) {
+  for (const ch of text.match(/[^\x00-\x7f]/gu) ?? []) {
     if (/[\s\p{Cc}\p{Cf}\p{M}]/u.test(ch)) continue;
     if (!covered(ch.codePointAt(0)!, r)) out.add(ch);
   }
