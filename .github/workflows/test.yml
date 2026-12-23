@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typst ${{ matrix.typst }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported release and the current one.
+        typst: ["0.14.2", "0.15.1"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Typst
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${{ matrix.typst }}/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/
+          typst --version
+      # The layout tests skip themselves without pdftotext, so a missing one must stop the run.
+      - name: Install Poppler
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq poppler-utils
+          pdftotext -v
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
