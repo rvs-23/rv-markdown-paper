@@ -162,3 +162,38 @@ describe.skipIf(!hasPoppler)("wide tables", () => {
     });
   }
 });
+
+describe.skipIf(!hasPoppler)("lists in cues", () => {
+  const lesson = [
+    "---\ntype: lesson\n---\n# T\n\n## Part\n",
+    ":::margin\n- alpha\n- longest item\n\n:::\n\n:::margin\n1. gamma\n:::\n\nBody text.\n",
+    "1. Question?\n\n> [!check]- Answer\n> - delta\n",
+  ].join("\n");
+  /** The words of a PDF with their left and right edges, in pt. */
+  const words = async (flags: Record<string, string>) => {
+    const vault = mkdtempSync(join(tmpdir(), "mdpdf-cue-"));
+    writeFileSync(join(vault, "note.md"), lesson);
+    const p = await prepare(join(vault, "note.md"), flags, null);
+    const out = join(vault, "out.pdf");
+    await compile(p.typst, p.root, out);
+    const html = execFileSync("pdftotext", ["-bbox", out, "-"], { encoding: "utf8" });
+    return [...html.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="[\d.]+">([^<]*)<\/word>/g)]
+      .map((m) => ({ x0: +m[1]!, y: +m[2]!, x1: +m[3]!, w: m[4]! }));
+  };
+
+  it.each(["left", "right"])("a %s cue keeps each marker beside its text", async (side) => {
+    const all = await words({ "cue-side": side });
+    // The side option took effect: the heading sits on that side of the body.
+    expect(all.find((x) => x.w === "Part")!.x0 < all.find((x) => x.w === "Body")!.x0).toBe(side === "left");
+    const at = (w: string) => all.find((x) => x.w === w)!;
+    for (const w of ["alpha", "longest", "gamma", "delta"]) {
+      const text = at(w);
+      const marker = all.filter((x) => Math.abs(x.y - text.y) < 6 && x.x1 <= text.x0).sort((a, b) => b.x1 - a.x1)[0]!;
+      expect(text.x0 - marker.x1, w).toBeLessThan(20);
+    }
+    // Items share one left edge.
+    expect(at("alpha").x0).toBeCloseTo(at("longest").x0, 1);
+    // In a left cue, the longest line reaches the column's right edge, as the heading does.
+    if (side === "left") expect(Math.abs(at("item").x1 - at("Part").x1)).toBeLessThan(1.5);
+  });
+});
