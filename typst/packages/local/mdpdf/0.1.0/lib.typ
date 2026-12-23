@@ -290,12 +290,22 @@
     let r = (..r, size: r.size * f, leading: r.leading * f)
     on-body-line(r, style(r, it), size: text.size)
   }
+  // A word wider than `w` breaks after its separators; a part between them that is
+  // still too wide breaks anywhere. Typst alone would run it out of a narrow cue.
+  let break-long(w, it) = {
+    show regex("\\S{12,}"): m => context if measure(m).width <= w { m } else {
+      let parts = m.text.replace(regex("[_./:-]"), x => x.text + "\u{200B}").split("\u{200B}")
+      parts.map(p => if measure(p).width > w { p.clusters().join("\u{200B}") } else { p }).join("\u{200B}")
+    }
+    it
+  }
+
   // `items` are (marker, text) pairs. A left cue is set flush right: there the list
   // is only as wide as its longest line, so it reaches the edge without leaving its
   // markers behind on the other side of the column.
   let list-block(column, items, apart, cue: false) = block(above: gap(s.listAbove), below: gap(s.paragraph), if cue and cue-left {
     set align(left)
-    grid(columns: (column, auto), row-gutter: gap(apart), ..items.flatten())
+    break-long(L.cue - column, grid(columns: (column, auto), row-gutter: gap(apart), ..items.flatten()))
   } else {
     stack(spacing: gap(apart), ..items.map(it => grid(columns: (column, 1fr), ..it)))
   })
@@ -413,7 +423,7 @@
   let lead-in(it) = block(sticky: true, breakable: false, { mark("lead-in"); it })
   // Between two footnote markers, so 1 and 2 don't read as 12.
   let note-sep() = super(",")
-  let inline-image(data) = box(height: k.inlineImageHeight, image(data))
+  let inline-image(data, format: auto) = box(height: k.inlineImageHeight, image(data, format: format))
   let missing-ref(target) = text(fill: c.k3, size: t.caption.size, th.glyphs.missing + target)
   let file-ref(name) = text(fill: c.k3, size: t.caption.size, name)
 
@@ -680,7 +690,8 @@
   // Width from `|n` px (capped at the column) or the column; never taller than the
   // page can hold with its caption.
   let max-figure-height() = page-h() - th.page.top - th.page.side - k.captionLinesReserved * t.caption.leading - s.figureAbove
-  let figure-image(n, data, width-px: none, caption: none) = figure-block(n, caption, layout(sz => {
+  let figure-image(n, data, format: auto, width-px: none, caption: none) = figure-block(n, caption, layout(sz => {
+    let image = image.with(format: format)
     // Raster images arrive with their pixel width (96 px per inch, capped at the
     // column); only SVG comes without one and is measured, also at 96 dpi.
     let w = if width-px == none { calc.min(measure(image(data)).width, sz.width) } else { calc.min(width-px / k.pxPerInch * 1in, sz.width) }
@@ -738,7 +749,7 @@
   // Cue lines break first-fit, as the design's browser mock does. Typst's default
   // evens out a whole paragraph instead, which in a 40 mm column pulls words onto
   // later lines and leaves the cue looking unlike the design.
-  let cue-cell(it) = align(if cue-left { right } else { left }, { set par(linebreaks: "simple"); it })
+  let cue-cell(it) = align(if cue-left { right } else { left }, { set par(linebreaks: "simple"); break-long(L.cue, it) })
   let row-grid(cue, main) = block(above: 0pt, below: 0pt, width: 100%, grid(
     columns: if cue-left { (L.cue, 1fr) } else { (1fr, L.cue) },
     column-gutter: L.gutter,

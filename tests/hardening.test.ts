@@ -399,3 +399,36 @@ describe("review 2026-12-22, findings 11 to 15", () => {
     for (const src of ["$$\na ^2\n\nb ^2\n$$", "- $$\n  a ^2\n\n  b ^2\n  $$", "Text $$a\n+ b ^2\n$$ end"]) expect(preprocess(src)).toBe(src);
   });
 });
+
+describe("printing fixes, December 2026", () => {
+  it("an SVG with a long comment before its root prints, wherever it is used", async () => {
+    const svg = `<!-- ${"x".repeat(3000)} -->\n<svg xmlns="http://www.w3.org/2000/svg" width="80" height="30"><rect width="80" height="30"/></svg>`;
+    const md = "![A](c.svg)\n\n![[c.svg|60]]\n\nIn ![](c.svg) a line, ![[c.svg]] too.\n\n![[Other]]\n";
+    const r = await render({ "note.md": md, "c.svg": svg, "Other.md": "![B](c.svg)\n" });
+    expect(r.warnings).toEqual([]);
+    expect(r.typst).not.toContain("#missing-ref");
+    // A broken SVG still warns instead of stopping the build.
+    const bad = await render({ "note.md": "![A](b.svg)\n", "b.svg": "<svg xmlns='http://www.w3.org/2000/svg' width='0' height='0'></svg>" });
+    expect(bad.warnings.join()).toContain("can't be drawn");
+  });
+
+  it("Vmatrix prints as maths, and a formula that fails is quoted as written", async () => {
+    const ok = await render({ "note.md": "$$\n\\begin{Vmatrix} a & b \\\\ c & \\frac{1}{2} \\end{Vmatrix} = 2\n$$\n\nInline $\\begin{Vmatrix} a \\end{Vmatrix}$.\n" });
+    expect(ok.warnings).toEqual([]);
+    expect(ok.typst).toContain("#display-math(");
+    const bad = await render({ "note.md": "$\\begin{Vmatrix} \\nosuchcommand \\end{Vmatrix}$\n" });
+    expect(bad.typst).toMatch(/#icode\("\$\\\\begin\{Vmatrix\}/);
+  });
+
+  it("A5 code in a container uses the width A5 leaves it", async () => {
+    // The insets shrink on A5, so each container costs fewer columns than on A4.
+    const code = `\`\`\`\n${"x".repeat(600)}\n\`\`\``;
+    const cols = async (md: string, size: string) => {
+      const r = await render({ "note.md": md }, { "page-size": size }, false);
+      return Math.max(.../#code-block\(\d+, "([^"]*)"/.exec(r.typst)![1]!.split("\\n").map((l) => l.length));
+    };
+    const lost = async (md: string, size: string) => (await cols(code, size)) - (await cols(md, size));
+    const inCallout = `> [!tip]\n${code.replace(/^/gm, "> - ").replace(/\n> - /g, "\n>   ")}`;
+    expect(await lost(inCallout, "A5")).toBeLessThan(await lost(inCallout, "A4"));
+  });
+});

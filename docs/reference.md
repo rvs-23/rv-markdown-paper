@@ -164,7 +164,7 @@ A paragraph that holds only an image, `![caption](path)` or `![[path]]`, becomes
 
 A `$` is not maths when whitespace follows the opening one, whitespace precedes the closing one, or a digit follows the closing one. `$5 and $10` prints as text.
 
-A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked. `Vmatrix` prints as code for now, because mitex gives it a bracket that Typst refuses. On Typst 0.14, so do `\trianglelefteq`, `\unlhd` and the other triangle relations: mitex uses their Typst 0.15 names.
+A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked. On Typst 0.14, `\trianglelefteq`, `\unlhd` and the other triangle relations print as code too: mitex uses their Typst 0.15 names.
 
 ### Mermaid
 
@@ -291,7 +291,7 @@ The rest is body text of the row above it, `####` included. A `##` with no text 
 |---|---|
 | `##` or `###` | Cue column, level with the first body line. |
 | `## 2. Name` or `--section-numbers` | A serif numeral above the `##` heading. For `###`, beside it. |
-| `:::margin` | Cue column, under the heading of the nearest earlier `##` or `###`. Several stack. In a left column, text sets flush right; a list keeps its markers beside its text and sits against the right edge as one block. |
+| `:::margin` | Cue column, under the heading of the nearest earlier `##` or `###`. Several stack. In a left column, text sets flush right; a list keeps its markers beside its text and sits against the right edge as one block. A word wider than the column, in a cue, its heading or an answer, breaks after `_`, `.`, `/`, `:` or `-`, or anywhere if it has none. |
 | An ordered list of one item, then a folded callout | A question row. The question is in the body, with its list number. The answer is in the cue column, labelled by the callout title, else ANSWER. |
 | `> [!summary]` or `:::summary` at the top level | A full-width band, with a SUMMARY label in the cue column. |
 
