@@ -296,3 +296,106 @@ describe("review 2026-12-22, findings 7 to 10", () => {
     expect(await longest(`## K\n\n1. Q\n\n${pad(3)}\n\n> [!answer]- A\n> Yes.`, "lesson")).toBeLessThan(await longest(`## K\n\n${code}`, "lesson"));
   });
 });
+
+describe("review 2026-12-22, findings 11 to 15", () => {
+  it("a link to a heading jumps there, by GitHub's name or Obsidian's, with no footnote", async () => {
+    const r = await render({
+      "note.md": "# The title\n\n[a](#my-heading-two) [b](#My%20Heading%2C%20two!) [[#My Heading, two!]] [[#Sub|c]] [d](#twice-1) [e](#the-title) [f](#über-uns) [g](#twice)\n\n## My Heading, two!\n\n### Sub\n\n## Twice\n\n## Twice\n\n> [!note] N\n> ## Über uns\n",
+    });
+    expect(r.warnings).toEqual([]);
+    expect(r.typst).not.toContain("#link-note(");
+    const jumps = [...r.typst.matchAll(/#jump\("([^"]+)"(?:, under: true)?\)\[([^\]]*)\]/g)].map((m) => [m[2], m[1]]);
+    const at = (heading: string) => new RegExp(`#anchor\\("([^"]+)"\\)${heading}`).exec(r.typst)![1];
+    expect(jumps.slice(0, 4).map((j) => j[1])).toEqual([at("My Heading"), at("My Heading"), at("My Heading"), at("Sub")]);
+    expect(jumps[3]![0]).toBe("c");
+    const twice = [...r.typst.matchAll(/#anchor\("([^"]+)"\)Twice/g)].map((m) => m[1]);
+    expect(twice).toHaveLength(2);
+    expect(jumps.slice(4).map((j) => j[1])).toEqual([twice[1], at("The title"), at("Über uns"), twice[0]]);
+  });
+
+  it("only a heading something links to carries a marker", async () => {
+    const r = await render({ "note.md": "# T\n\n[a](#one)\n\n## One\n\n## Two\n" }, {}, false);
+    expect(r.typst.match(/#anchor\(/g)).toHaveLength(1);
+    expect(r.typst).toMatch(/#anchor\("[^"]+"\)One/);
+  });
+
+  it("a link with no matching heading prints its text and warns", async () => {
+    const r = await render({ "note.md": "[gone](#nowhere) [top](#) [odd](#100%)\n" });
+    expect(r.typst).toContain("gone top odd");
+    expect(r.typst).not.toMatch(/#jump\(|#link-note\(/);
+    expect(r.warnings).toEqual(["#nowhere", "#100%"].map((u) => `link to ${u}: no heading has that name, so only its text prints`));
+  });
+
+  it("a link to a heading that doesn't print, in a folded callout, still builds", async () => {
+    const r = await render({ "note.md": "[in](#hidden)\n\n> [!note]- Folded\n> ## Hidden\n" });
+    expect(r.pages).toBe(1);
+  });
+
+  it("an embedded note's links stay inside it, each time it is embedded", async () => {
+    const r = await render({ "note.md": "## Part\n\n![[sub]]\n\n![[sub]]\n\n[x](#part)\n", "sub.md": "[y](#part)\n\n## Part\n" });
+    const ids = (name: string) => [...r.typst.matchAll(new RegExp(`#${name}\\("([^"]+)"`, "g"))].map((m) => m[1]);
+    const [own, first, second] = ids("anchor");
+    expect(new Set(ids("anchor")).size).toBe(3);
+    expect(ids("jump")).toEqual([first, second, own]);
+  });
+
+  it("a front matter title doesn't take a section's name", async () => {
+    const r = await render({ "note.md": "---\ntitle: Setup\n---\n[a](#setup)\n\n## Setup\n" }, {}, false);
+    expect(r.typst).toMatch(/#anchor\("[^"]+"\)Setup\]/);
+    expect(r.typst).toContain("#title-block([Setup]");
+  });
+
+  it("HTML in a heading is left out of its name", async () => {
+    const r = await render({ "note.md": "[a](#press-k-now) [b](#note-new)\n\n## Press <kbd>K</kbd> now\n\n## Note <sup>new</sup><!-- c -->\n" });
+    expect(r.warnings).toEqual([]);
+    expect(r.typst.match(/#jump\(/g)).toHaveLength(2);
+  });
+
+  it("a link whose text is a file name prints without a link", async () => {
+    const r = await render({ "note.md": "[notes.md](notes.md)\n" });
+    expect(r.typst).toContain('#url-text(none, "notes.md")');
+  });
+
+  it("a bare URL is a link, and one too long for Typst still prints", async () => {
+    const long = `https://example.com/${"x".repeat(8000)}`;
+    const r = await render({ "note.md": `See https://example.com/a and <me@example.com>.\n\n[long](${long})\n` });
+    expect(r.typst).toContain('#url-text("https://example.com/a", "https://example.com/a")');
+    expect(r.typst).toContain('#url-text("mailto:me@example.com", "me@example.com")');
+    expect(r.pages).toBeGreaterThan(0);
+  });
+
+  it("a logo in the vault is read from disk", async () => {
+    const r = await render({ "note.md": "---\nlogo: art/brand.png\n---\nBody.\n", "art/brand.png": readFileSync(PNG) });
+    expect(r.typst).toContain('logo: read("/art/brand.png", encoding: none), logo-format: "png"');
+  });
+
+  it("the missing-character warning covers what prints, and only that", async () => {
+    const r = await render({
+      "note.md": "---\ntitle: 題\nauthor: 作\n---\nText[^註]. %%評%%\n\n![[sub]]\n\n![](圖.png)\n\n[^註]: Note.\n",
+      "sub.md": "---\ntitle: 不\n---\n本\n",
+      "圖.png": readFileSync(PNG),
+    });
+    const w = r.warnings.filter((x) => x.startsWith("no bundled font covers"));
+    expect(w).toHaveLength(1);
+    expect([...w[0]!.matchAll(/(.) \(U\+/gu)].map((m) => m[1]).sort()).toEqual(["作", "本", "題"].sort());
+  });
+
+  it("pages left from a longer export are reported", async () => {
+    const vault = join(dir, "stale");
+    mkdirSync(vault);
+    const out = join(vault, "out.svg");
+    const pages = (n: number) => Array.from({ length: n }, () => "#page[x]").join("\n");
+    expect((await compile(pages(4), vault, out)).stale).toEqual([]);
+    writeFileSync(join(vault, "out-2024.svg"), "");
+    expect((await compile(pages(2), vault, out)).stale).toEqual([join(vault, "out-3.svg"), join(vault, "out-4.svg")]);
+  });
+
+  it("a stray $$ ends with its paragraph", () => {
+    expect(preprocess("Costs $$ a lot.\n\nText ^id\n\n> a $$ b\n>\n> Quoted ^id")).toBe("Costs $$ a lot.\n\nText\n\n> a $$ b\n>\n> Quoted");
+    // A block opens at a line that starts with `$$`, whatever came before it.
+    for (const before of ["## Cost in $$", "Cost $$ stray"]) expect(preprocess(`${before}\n$$\nE = mc ^2\n$$\n\nText ^id`)).toBe(`${before}\n$$\nE = mc ^2\n$$\n\nText`);
+    expect(preprocess("## Cost in $$\nText ^id")).toBe("## Cost in $$\nText");
+    // Real maths keeps its superscripts, blank lines in a block included.
+    for (const src of ["$$\na ^2\n\nb ^2\n$$", "- $$\n  a ^2\n\n  b ^2\n  $$", "Text $$a\n+ b ^2\n$$ end"]) expect(preprocess(src)).toBe(src);
+  });
+});

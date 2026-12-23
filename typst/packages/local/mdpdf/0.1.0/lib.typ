@@ -11,7 +11,7 @@
 /// Args:
 ///   th: The resolved theme dictionary (see src/theme.ts).
 ///   chrome: What every page prints around the text: locator, series, author,
-///     watermark, logo (base64) and logo-format; and cover, true when page 1 is a
+///     watermark, logo (its bytes, or base64) and logo-format; and cover, true when page 1 is a
 ///     cover, so numbering starts at 1 on the page after it.
 #let make(th, chrome: (:)) = {
   let c = th.c
@@ -66,7 +66,8 @@
   let css-line(r, it) = text(top-edge: hl(r) + asc * r.size, bottom-edge: -(hl(r) + desc * r.size), it)
   let pad3(n) = if n < 10 { "00" + str(n) } else if n < 100 { "0" + str(n) } else { str(n) }
 
-  // Typst source can't hold raw bytes, so a PDF diagram arrives as base64.
+  // Typst source can't hold raw bytes, so a PDF diagram and a logo from outside the
+  // vault arrive as base64.
   let b64-decode(s) = {
     let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
     let index = (:)
@@ -176,7 +177,7 @@
     // The logo sits top right, centred on the header line.
     if logo != none {
       let dy = th.page.headerTop + t.header.size * 0.6 - k.logoHeight / 2
-      place(top + right, dx: -th.page.side, dy: dy, image(b64-decode(logo), format: chrome.logo-format, height: k.logoHeight))
+      place(top + right, dx: -th.page.side, dy: dy, image(if type(logo) == str { b64-decode(logo) } else { logo }, format: chrome.logo-format, height: k.logoHeight))
     }
     let n = folio-of(here())
     place(bottom + left, dx: th.page.side, dy: -th.page.footerBottom, box(width: pw - 2 * th.page.side, {
@@ -337,9 +338,11 @@
   let marked(it) = highlight(fill: c.p11, extent: k.markPadX, top-edge: "ascender", bottom-edge: "descender", it)
   let struck(it) = text(fill: c.k3, strike(it))
   let tag(name) = text(font: th.f.mono, size: k.inlineCodeScale, fill: c.accText, "#" + name)
-  let url-text(u) = text(font: th.f.mono, size: k.inlineCodeScale, u)
+  // Typst stops the build on a URL past 8000 bytes; such a one prints without its link.
+  let web(url, it) = if url == none or url.len() > 8000 { it } else { link(url, it) }
+  let url-text(url, it) = web(url, text(font: th.f.mono, size: k.inlineCodeScale, it))
   let link-note(url, it) = {
-    link(url, underline(stroke: k.linkUnderline + c.k4, offset: k.linkOffset, evade: true, it))
+    web(url, underline(stroke: k.linkUnderline + c.k4, offset: k.linkOffset, evade: true, it))
     footnote(text(font: th.f.mono, size: k.footnoteUrlSize, url.replace(regex("^(https?://|mailto:)"), "").replace(regex("/$"), "")))
   }
   // The first reference to a footnote carries a label; later ones point back at it.
@@ -370,6 +373,12 @@
   let kbd(it) = box(stroke: k.kbdStroke + c.k4, radius: k.kbdRadius, inset: (x: 0.3em), outset: (y: 0.2em),
     text(font: th.f.mono, size: k.inlineCodeScale, it))
   let uline(it) = underline(stroke: k.linkUnderline + c.k4, offset: k.linkOffset, evade: true, it)
+  // A heading's place, for links inside the note. The heading may not print (a folded
+  // callout hides it); a link to it is then its text.
+  let anchor(id) = [#metadata(none)#label(id)]
+  let jump(id, under: false, it) = context if query(label(id)).len() == 1 {
+    link(label(id), if under { uline(it) } else { it })
+  } else { it }
 
   // Contents: the ## headings and, indented, the ### under them, with page numbers.
   let toc() = block(below: k.tocBelow, width: 100%, {
@@ -846,6 +855,8 @@
     struck: struck,
     tag: tag,
     url-text: url-text,
+    anchor: anchor,
+    jump: jump,
     link-note: link-note,
     note: note,
     inline-image: inline-image,

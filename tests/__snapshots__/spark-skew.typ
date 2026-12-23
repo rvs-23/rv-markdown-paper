@@ -568,7 +568,7 @@
   ),
 )
 #let chrome = (locator: [Spark \/ Performance], series: [Data Engineering Notes], author: none, watermark: none, logo: none, logo-format: none, cover: false)
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, anchor, jump, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
 #show: mdpdf
 #title-block([Partition skew in Spark], subtitle: [Why one task runs for forty minutes while the other 199 finish in seconds], date: none)
 

@@ -12,7 +12,7 @@ A run has five stages. Each one hands a plain value to the next.
 2. **Parse.** Markdown becomes a syntax tree (remark, with GFM, maths and directives). Obsidian syntax is rewritten into four custom nodes: callout, highlight, tag and embed. Reference links and images become their inline forms. The generator then sees one vocabulary and does not need to know Obsidian exists.
 3. **Prepare.** Everything that touches the outside world happens here: finding images and embedded notes in the vault, and drawing Mermaid diagrams in Chrome. Results attach to tree nodes. This is the only stage that reads other files or starts other programs, so the next stage can be pure.
 4. **Generate.** The tree becomes Typst markup. This stage decides structure: figures and their numbers, lesson rows, heading numerals, code wrapping. It makes no decision about looks.
-5. **Compile.** The Typst CLI turns that source into PDF, PNG or SVG. The template (`lib.typ`) owns every look: sizes, colours, spacing. It reads them from a theme made from the tokens.
+5. **Compile.** The Typst CLI turns that source into PDF, PNG or SVG. If it stops on a formula, `mdpdf` finds the ones that fail and builds again with those printed as code. The template (`lib.typ`) owns every look: sizes, colours, spacing. It reads them from a theme made from the tokens.
 
 The split keeps each stage testable alone. `--typst` stops after stage 4, so you can read exactly what Typst received. When a page looks wrong, that file tells you whether the generator or the template is at fault.
 
@@ -34,7 +34,7 @@ The template reserves space instead. Before a heading, it places an invisible bl
 
 A table's columns follow a browser's automatic layout: each column gets at least its longest word, and the spare width goes to columns in proportion to how far each is from fitting its longest cell on one line. Guessing those widths from character counts went wrong in practice: a word like "Florenne" in one font is wider than its letter count suggests, and text spilled into the next column. So the generator passes each column's longest words and longest cell, and the template measures them in the fonts they print in.
 
-When even the longest words can't sit side by side, the table's text shrinks until they do, down to 6.5 pt. Past that, words may break across lines, and the generator warns which table is too wide, because at that point the table needs landscape or fewer columns, not smaller type.
+When even the longest words can't sit side by side, the table's text shrinks until they do, down to 6.5 pt. Past that, smaller type is no longer the answer. The table moves to a landscape page, and if it doesn't fit there either, it prints as one card per row.
 
 ## How a landscape page gets its header
 
@@ -63,7 +63,7 @@ Obsidian notes carry syntax that Markdown does not define. `mdpdf` reads the com
 
 - Comments (`%%`), block ids (`^id`) and leftover Pandoc attributes (`{#id}`) are removed before parsing. Code fences, indented code and code spans are left alone, and so is `$$` maths, where `x ^2` is a superscript.
 - Callouts are block quotes whose first line is `[!type]`. They become callout nodes. Folding (`-`) is kept, and a fold is what marks a lesson answer.
-- Highlights and tags become inline nodes. Wikilinks keep only their text, because a PDF has no vault to link into.
+- Highlights and tags become inline nodes. A wikilink to another note keeps only its text, because a PDF has no vault to link into. `[[#Heading]]` points inside the note, so it becomes a link.
 - Embeds are resolved in the prepare stage, using Obsidian's order: next to the note, then from the vault root, then by file name. One level of note embed is read. Embeds inside embeds do not expand, so a loop cannot happen.
 
 The vault root is also the Typst root, so Typst can't read past it. The prepare stage, which reads embedded notes itself, follows symlinks before it accepts a path. Together they keep files outside the vault from being read.
@@ -82,4 +82,4 @@ The vault root is also the Typst root, so Typst can't read past it. The prepare 
 - Output is PDF, PNG and SVG. There is no HTML output yet. The generated `tokens.css` is ready for it.
 - Diagrams with Hindi or Kannada labels are drawn by Chrome and embedded as vector PDF, because Typst cannot shape these scripts inside SVG. They need the library form of mermaid-cli. In PNG and SVG page exports Typst draws a white box behind them; the PDF is correct.
 - Scripts: English, Hindi and Kannada, with fallback fonts for symbols (❗ ✓ ✗ ⚠ ★) and emoji (🚩 ✅ ❌, in one ink colour). A character no bundled or Typst font covers (CJK, for example) gets a warning and may print as a box.
-- Remote images are not fetched. Wikilinks print as plain text.
+- Remote images are not fetched. Wikilinks to other notes print as plain text.

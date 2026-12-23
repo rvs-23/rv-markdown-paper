@@ -99,8 +99,9 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   let warnings: string[];
+  let stale: string[];
   try {
-    ({ warnings } = await compile(result.typst, result.root, output));
+    ({ warnings, stale } = await compile(result.typst, result.root, output));
   } catch (e) {
     if (!(e instanceof TypstError)) throw e;
     if (/@preview\/mitex/.test(e.message)) {
@@ -111,17 +112,21 @@ async function main(argv: string[]): Promise<number> {
       if (!bad.size) bad = new Map(result.formulas.map((f) => [f, "it failed to convert"]));
       const plain = await prepare(input, layer, values["no-mermaid"] ? null : mermaidRenderer(), false, bad);
       for (const w of plain.warnings) if (!result.warnings.includes(w)) console.error(`mdpdf: warning: ${w}`);
-      ({ warnings } = await compile(plain.typst, plain.root, output));
+      ({ warnings, stale } = await compile(plain.typst, plain.root, output));
     } else {
       // A Typst crash inside a drawn diagram shouldn't cost the whole document:
       // build again with diagrams printed as code.
       if (!/panicked/.test(e.message) || values["no-mermaid"]) throw e;
       console.error("mdpdf: warning: Typst crashed drawing a diagram; diagrams print as code");
       const plain = await prepare(input, layer, null);
-      ({ warnings } = await compile(plain.typst, plain.root, output));
+      ({ warnings, stale } = await compile(plain.typst, plain.root, output));
     }
   }
   for (const w of warnings) console.error(`typst: ${w}`);
+  if (stale.length) {
+    const names = stale.length === 1 ? basename(stale[0]!) : `${basename(stale[0]!)} to ${basename(stale.at(-1)!)}`;
+    console.error(`mdpdf: warning: ${names} ${stale.length === 1 ? "is" : "are"} left from an earlier, longer export`);
+  }
   console.error(`mdpdf: wrote ${output}`);
   return 0;
 }

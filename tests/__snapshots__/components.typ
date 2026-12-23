@@ -568,7 +568,7 @@
   ),
 )
 #let chrome = (locator: [notes], series: [vault], author: "Rv", watermark: none, logo: none, logo-format: none, cover: false)
-#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
+#let (mdpdf, title-block, sec-heading, step-body, bullet-list, num-list, task-list, icode, imath, marked, struck, tag, url-text, link-note, note, inline-image, missing-ref, file-ref, callout, code-block, md-table, cell-data, figure-image, figure-diagram, display-math, quote-block, hrule, note-embed, margin-note, lesson-row, lesson-qa, summary-row, note-again, note-sep, lead-in, signature, ref-target, xref, anchor, jump, orient, kbd, uline, toc, cover-page) = make(theme, chrome: chrome)
 #show: mdpdf
 #title-block([Obsidian components], subtitle: [Every element mdpdf sets, beside the Markdown that produces it], date: [2 November 2026])
 

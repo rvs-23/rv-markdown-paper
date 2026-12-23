@@ -17,12 +17,14 @@ import type { EmbedData, ImageData, MermaidData } from "../prepare/data.js";
 
 export interface DocMeta {
   title: PhrasingContent[] | null;
+  /** True when the title is a `#` heading, which links can point at; false from front matter. */
+  titleIsHeading?: boolean;
   subtitle: string | undefined;
   date: string | undefined;
   locator: string | undefined;
   series: string | undefined;
-  /** Header logo: the file's bytes in base64, and its format. */
-  logo?: { data: string; format: string };
+  /** Header logo: its path from the vault root, or its bytes in base64 when it is outside; and its format. */
+  logo?: { path?: string; data?: string; format: string };
   /** Formulas mitex failed the compile on, with the reason: they print as code. */
   badMath?: Map<string, string>;
 }
@@ -31,6 +33,11 @@ interface Ctx {
   o: ResolvedOptions;
   badMath: Map<string, string>;
   formulas: Set<string>;
+  /** The label of each heading in the note being set, by its link name (`my-heading`). */
+  anchors: Map<string, string>;
+  anchorCount: number;
+  /** The labels something links to; the others are left out of the source. */
+  jumps: Set<string>;
   tokens: Tokens;
   fig: number;
   code: number;
@@ -83,28 +90,30 @@ export const TEMPLATE_FUNCS = [
   "marked", "struck", "tag", "url-text", "link-note", "note", "inline-image", "missing-ref", "file-ref", "callout",
   "code-block", "md-table", "cell-data", "figure-image", "figure-diagram", "display-math", "quote-block", "hrule",
   "note-embed", "margin-note", "lesson-row", "lesson-qa", "summary-row", "note-again", "note-sep", "lead-in", "signature",
-  "ref-target", "xref", "orient", "kbd", "uline", "toc", "cover-page",
+  "ref-target", "xref", "anchor", "jump", "orient", "kbd", "uline", "toc", "cover-page",
 ];
 
 export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: DocMeta, warnings: string[] = [], formulas = new Set<string>()): string {
   const page = tokens.page[o.pageSize];
   const ctx: Ctx = {
-    o, badMath: meta.badMath ?? new Map(), formulas, tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
+    o, badMath: meta.badMath ?? new Map(), formulas, anchors: new Map(), anchorCount: 0, jumps: new Set(), tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
     widthMm: bodyWidthMm(tokens, o, o.orientation), orient: o.orientation,
     cueMm: page.cue, noted: new Set(), fnScope: "mdpdf-fn", embeds: 0, expanding: new Set(), warnings, inTable: false, headerNotes: null, row: 0, tables: 0, eq: 0, ids: new Set(), containerDepth: 0, sectionNums: null, knownIds: collectIds(tree),
   };
   collectFootnotes(tree, ctx);
+  const titleAnchor = meta.title && meta.titleIsHeading ? `#anchor(${str(anchorFor(inlinePlain(meta.title), ctx))})` : "";
+  collectAnchors(tree, ctx);
 
   const theme = resolveTheme(tokens, o);
   const head = [
     `#import "@local/mdpdf:0.1.0": make`,
     `#let theme = ${toTypst(theme)}`,
-    `#let chrome = (locator: ${optContent(meta.locator)}, series: ${optContent(meta.series)}, author: ${o.author ? str(o.author) : "none"}, watermark: ${o.watermark ? str(o.watermark) : "none"}, logo: ${meta.logo ? str(meta.logo.data) : "none"}, logo-format: ${meta.logo ? str(meta.logo.format) : "none"}, cover: ${o.cover && meta.title ? "true" : "false"})`,
+    `#let chrome = (locator: ${optContent(meta.locator)}, series: ${optContent(meta.series)}, author: ${o.author ? str(o.author) : "none"}, watermark: ${o.watermark ? str(o.watermark) : "none"}, logo: ${meta.logo?.path ? `read(${str(meta.logo.path)}, encoding: none)` : meta.logo ? str(meta.logo.data!) : "none"}, logo-format: ${meta.logo ? str(meta.logo.format) : "none"}, cover: ${o.cover && meta.title ? "true" : "false"})`,
     `#let (${TEMPLATE_FUNCS.join(", ")}) = make(theme, chrome: chrome)`,
     `#show: mdpdf`,
     "",
   ];
-  const titleArgs = meta.title ? `[${inline(meta.title, ctx)}], subtitle: ${optContent(meta.subtitle)}, date: ${optContent(meta.date)}` : null;
+  const titleArgs = meta.title ? `[${titleAnchor}${inline(meta.title, ctx)}], subtitle: ${optContent(meta.subtitle)}, date: ${optContent(meta.date)}` : null;
   let title = "";
   if (titleArgs && o.cover) title = `#cover-page(${titleArgs}, author: ${o.author ? str(o.author) : "none"}, watermark: ${o.watermark ? str(o.watermark) : "none"})\n`;
   else if (titleArgs) title = `#title-block(${titleArgs})\n`;
@@ -112,7 +121,9 @@ export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: D
   if (o.toc) title += "#toc()\n";
   const blocks = tree.children.filter((n) => n.type !== "footnoteDefinition" && n.type !== "definition");
   const body = o.type === "lesson" ? lessonBody(blocks, ctx) : blocksOut(blocks, ctx);
-  return head.join("\n") + title + "\n" + body + "\n";
+  // A link can come before its heading, so unused anchors go once everything is set.
+  const linked = (title + "\n" + body + "\n").replace(/#anchor\("([^"]+)"\)/g, (a, label: string) => (ctx.jumps.has(label) ? a : ""));
+  return head.join("\n") + linked;
 }
 
 function optContent(s: string | undefined): string {
@@ -340,7 +351,8 @@ function withoutStep(h: Heading): PhrasingContent[] {
 
 /** A heading's step number and its rendered text without it. Renders once: inline output has side effects (footnotes). */
 function headingParts(h: Heading, ctx: Ctx): { num: string | null; body: string } {
-  return { num: stepNumber(h), body: inline(withoutStep(h), ctx) };
+  const anchor = (h.data as { anchor?: string } | undefined)?.anchor;
+  return { num: stepNumber(h), body: (anchor ? `#anchor(${str(anchor)})` : "") + inline(withoutStep(h), ctx) };
 }
 
 /** A heading's text for the contents list and running head: no footnotes or link notes. */
@@ -626,13 +638,16 @@ function embed(e: EmbedNode, ctx: Ctx): string {
   if (d.kind === "file") return `#file-ref(${str(d.label ?? e.target)})`;
   if (ctx.embedDepth > 0 || !d.tree) return `#missing-ref(${str(e.target)})`;
   ctx.embedDepth++;
-  // Embedded headings drop one level; the embedded note's footnotes are its own.
-  const kids = d.tree.children.map((k) => (k.type === "heading" ? { ...k, depth: Math.min(k.depth + 1, 6) as Heading["depth"] } : k));
-  const saved = { section: ctx.section, footnotes: ctx.footnotes, noted: ctx.noted, fnScope: ctx.fnScope };
+  // The embedded note's footnotes and headings are its own.
+  const saved = { section: ctx.section, footnotes: ctx.footnotes, noted: ctx.noted, fnScope: ctx.fnScope, anchors: ctx.anchors };
   ctx.footnotes = new Map();
+  ctx.anchors = new Map();
   ctx.noted = new Set();
   ctx.fnScope = `mdpdf-fn-e${++ctx.embeds}`;
   collectFootnotes(d.tree, ctx);
+  collectAnchors(d.tree, ctx);
+  // Embedded headings drop one level.
+  const kids = d.tree.children.map((k) => (k.type === "heading" ? { ...k, depth: Math.min(k.depth + 1, 6) as Heading["depth"] } : k));
   const body = withWidth(ctx, ctx.widthMm - ctx.tokens.component.embed.inset, () =>
     blocksOut(kids.filter((k) => k.type !== "footnoteDefinition"), ctx));
   Object.assign(ctx, saved);
@@ -782,6 +797,41 @@ function withoutNotes(nodes: PhrasingContent[]): PhrasingContent[] {
   });
 }
 
+/**
+ * A heading's link name, made the way GitHub does: lower case, spaces as hyphens,
+ * punctuation dropped. Obsidian's `#My%20Heading` comes out the same.
+ */
+function slug(text: string): string {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "").replace(/ /g, "-");
+}
+
+/** Registers a heading and returns its label. A repeated name gets `-1`, `-2`, as on GitHub. */
+function anchorFor(text: string, ctx: Ctx): string {
+  const base = slug(text);
+  let name = base;
+  for (let i = 1; ctx.anchors.has(name); i++) name = `${base}-${i}`;
+  const label = `mdpdf-sec-${++ctx.anchorCount}`;
+  ctx.anchors.set(name, label);
+  return label;
+}
+
+/** Gives every heading of one note its label. An embedded note is a tree of its own. */
+function collectAnchors(node: Root | RootContent, ctx: Ctx): void {
+  if (node.type === "heading") node.data = { ...node.data, anchor: anchorFor(inlinePlain(node.children), ctx) } as Heading["data"];
+  if ("children" in node) for (const k of node.children as RootContent[]) collectAnchors(k, ctx);
+}
+
+/** The label a `#…` link points at, or undefined. Obsidian's `#A#B` means B under A. */
+function anchorOf(url: string, ctx: Ctx): string | undefined {
+  let name = url.slice(url.lastIndexOf("#") + 1);
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    // A stray `%`: the name as written.
+  }
+  return ctx.anchors.get(slug(name));
+}
+
 /** Every cross-reference id set on a figure, image embed or display equation, embedded notes included. */
 function collectIds(node: Root | RootContent, ids = new Set<string>()): Set<string> {
   const n = node as { data?: { id?: string; tree?: Root }; refId?: string; children?: RootContent[] };
@@ -792,8 +842,9 @@ function collectIds(node: Root | RootContent, ids = new Set<string>()): Set<stri
   return ids;
 }
 
+/** The text of inline content, without HTML tags and comments. */
 function inlinePlain(nodes: PhrasingContent[]): string {
-  return nodes.map((n) => ("value" in n ? String(n.value) : "children" in n ? inlinePlain(n.children as PhrasingContent[]) : "")).join("");
+  return nodes.map((n) => (n.type === "html" ? "" : "value" in n ? String(n.value) : "children" in n ? inlinePlain(n.children as PhrasingContent[]) : "")).join("");
 }
 
 /** Inline Markdown inside an alt text or diagram title: code, emphasis, links, maths. */
@@ -885,9 +936,20 @@ function inlineNode(n: PhrasingContent, ctx: Ctx): string {
       const text = inline(n.children, ctx);
       const plain = inlinePlain(n.children);
       // `[x]()` is a placeholder: print the text, there is nowhere to point.
-      if (!n.url.trim()) return text;
+      if (!n.url.trim() || n.url.trim() === "#") return text;
+      if (n.url.startsWith("#")) {
+        const label = anchorOf(n.url, ctx);
+        // Inside an embed, the heading may be in a part of its note that isn't here.
+        if (!label && !ctx.embedDepth) ctx.warnings.push(`link to ${n.url}: no heading has that name, so only its text prints`);
+        if (label) ctx.jumps.add(label);
+        if (!label) return text;
+        // Obsidian's `[[#Heading]]` prints as plain text, like its other links.
+        const plainLook = (n.data as { wiki?: boolean } | undefined)?.wiki;
+        return `#jump(${str(label)}${plainLook ? "" : ", under: true"})[${text}]`;
+      }
       const bare = n.url.replace(/^(?:https?:\/\/|mailto:)/, "");
-      if (plain === n.url || plain === bare) return `#url-text(${str(/^mailto:/.test(plain) ? bare : plain)})`;
+      // Without a scheme it is a file name, which means nothing in a PDF.
+      if (plain === n.url || plain === bare) return `#url-text(${/^[a-z][a-z0-9+.-]*:/i.test(n.url) ? str(n.url) : "none"}, ${str(/^mailto:/.test(plain) ? bare : plain)})`;
       return `#link-note(${str(n.url)})[${text}]`;
     }
     case "footnoteReference": {

@@ -1,6 +1,6 @@
 /** Runs the Typst CLI with the bundled fonts and vendored packages only. */
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 
@@ -31,6 +31,20 @@ export function outputPattern(output: string, format: Format): string {
 
 export interface CompileResult {
   warnings: string[];
+  /** PNG or SVG pages from an earlier, longer export to the same name. */
+  stale: string[];
+}
+
+/** The pages `out-1.png`, `out-2.png`, … that exist, up to the first gap, with when each was written. */
+function pagesOf(pattern: string): Map<string, number> {
+  const pages = new Map<string, number>();
+  if (!pattern.includes("{p}")) return pages;
+  for (let p = 1; ; p++) {
+    const file = pattern.replace("{p}", () => String(p));
+    const stat = statSync(file, { throwIfNoEntry: false });
+    if (!stat) return pages;
+    pages.set(file, stat.mtimeMs);
+  }
 }
 
 export class TypstError extends Error {}
@@ -66,6 +80,7 @@ export function compile(source: string, root: string, output: string, opts: { pp
     "--diagnostic-format", "short",
   ];
   if (format === "png") args.push("--ppi", String(opts.ppi ?? 144));
+  const before = pagesOf(outputPattern(output, format));
   return new Promise((resolve, reject) => {
     const child = spawn(typstBinary(), args, { stdio: ["pipe", "pipe", "pipe"] });
     let err = "";
@@ -81,7 +96,7 @@ export function compile(source: string, root: string, output: string, opts: { pp
       const lines = err.split("\n").filter(Boolean);
       const warnings = lines.filter((l) => /warning:/.test(l));
       if (code !== 0) reject(new TypstError(lines.join("\n") || `typst exited with ${code}`));
-      else resolve({ warnings });
+      else resolve({ warnings, stale: [...before].filter(([f, t]) => statSync(f, { throwIfNoEntry: false })?.mtimeMs === t).map(([f]) => f) });
     });
     child.stdin.end(source);
   });
