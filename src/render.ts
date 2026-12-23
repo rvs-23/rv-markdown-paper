@@ -87,28 +87,58 @@ export function compile(source: string, root: string, output: string, opts: { pp
   });
 }
 
-/** True when Typst runs `source` (laid out, nothing written) without an error. */
-function runs(source: string, root: string): Promise<boolean> {
+/**
+ * The error Typst stops on when it lays out `source` (nothing is written), or null.
+ * A missing typst counts as no error; compiling reports it.
+ */
+function layoutError(source: string, root: string): Promise<string | null> {
   return new Promise((resolve) => {
-    const child = spawn(typstBinary(), ["query", "-", "<mdpdf-none>", ...sharedArgs(root)], { stdio: ["pipe", "ignore", "ignore"] });
-    child.on("error", () => resolve(true));
-    child.on("close", (code) => resolve(code === 0));
+    const child = spawn(typstBinary(), ["query", "-", "<mdpdf-none>", ...sharedArgs(root), "--diagnostic-format", "short"], { stdio: ["pipe", "ignore", "pipe"] });
+    let err = "";
+    child.stderr.on("data", (d: Buffer) => {
+      if (err.length < STDERR_MAX) err += d.toString();
+    });
+    child.on("error", () => resolve(null));
+    child.on("close", (code) => resolve(code === 0 ? null : errorText(err)));
     child.stdin.end(source);
   });
+}
+
+/** The first error in Typst's output, without its position or the "error:" labels before it. */
+function errorText(stderr: string): string {
+  return (/^.*error: (.*)$/m.exec(stderr)?.[1] ?? "Typst can't set it").trim();
+}
+
+/**
+ * The items whose Typst source fails, each with its error. All are tried in one
+ * run; a failing run is split in half until each bad item is alone.
+ */
+async function failing(items: string[], toTypst: (item: string) => string, root: string, prelude = ""): Promise<Map<string, string>> {
+  if (!items.length) return new Map();
+  const error = await layoutError([prelude, ...items.map(toTypst)].join("\n"), root);
+  if (error === null) return new Map();
+  if (items.length === 1) return new Map([[items[0]!, error]]);
+  const half = Math.ceil(items.length / 2);
+  return new Map([
+    ...(await failing(items.slice(0, half), toTypst, root, prelude)),
+    ...(await failing(items.slice(half), toTypst, root, prelude)),
+  ]);
 }
 
 /**
  * The images, as root paths, that Typst fails to decode. Typst stops the whole
  * build on one bad image, and only its own decoder knows which files it accepts,
- * so each is drawn here first: all in one run, and one at a time only when that
- * run fails. A missing typst counts as no failure; compiling reports it.
+ * so each is drawn here first. `format` is for images the template draws with one
+ * named; otherwise Typst guesses it, as it will in the build.
  */
-export async function undrawable(paths: string[], root: string): Promise<string[]> {
-  const draw = (ps: string[]) => runs(ps.map((p) => `#image(read(${str(p)}, encoding: none))`).join("\n"), root);
-  if (!paths.length || (await draw(paths))) return [];
-  const bad: string[] = [];
-  for (const p of paths) if (!(await draw([p]))) bad.push(p);
-  return bad;
+export async function undrawable(paths: string[], root: string, format?: string): Promise<string[]> {
+  const named = format ? `, format: ${str(format)}` : "";
+  return [...(await failing(paths, (p) => `#image(read(${str(p)}, encoding: none)${named})`, root)).keys()];
+}
+
+/** The formulas mitex can't set, each with its error. Tried only after a build has stopped on one. */
+export function badFormulas(formulas: string[], root: string): Promise<Map<string, string>> {
+  return failing(formulas, (tex) => `#mi(${str(tex)})`, root, '#import "@preview/mitex:0.2.6": mi');
 }
 
 export interface Position {

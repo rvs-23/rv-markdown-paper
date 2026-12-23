@@ -49,7 +49,7 @@ A front matter `type` other than `default`, `lesson` or their aliases is ignored
 
 ## Front matter
 
-YAML between `---` lines on the first lines of the file. An empty block is valid. Invalid YAML stops the run.
+YAML between `---` lines on the first lines of the file. An empty block is valid. Invalid YAML stops the run, except in an embedded note, where it warns.
 
 | Key | Effect |
 |---|---|
@@ -162,7 +162,7 @@ A paragraph that holds only an image, `![caption](path)` or `![[path]]`, becomes
 
 A `$` is not maths when whitespace follows the opening one, whitespace precedes the closing one, or a digit follows the closing one. `$5 and $10` prints as text.
 
-A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. Maths that mitex would fail on (an unknown command, unbalanced braces) prints as code with a warning; comments are not checked.
+A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked.
 
 ### Mermaid
 
@@ -270,7 +270,7 @@ Symbols such as ❗ ✓ ✗ ⚠ ★ ☐ ☑ and emoji such as 🚩 ✅ ❌ print
 - `--toc` prints a contents list after the title: each `##`, and indented beneath it each `###`, with its page number. Headings inside callouts, lists and embeds are left out. In a lesson the contents sit before the first row.
 - `--cover` prints the title, subtitle, date and author alone on a first page, with no header or footer. Numbering starts at 1 on the page after it. Without a title it is ignored, with a warning.
 - `--watermark Draft` prints large, light text diagonally across every page, the cover included, under the text.
-- `--logo brand.png` prints the image top right, centred on the header line, 7 mm tall. A `--logo` path is read from anywhere, relative to the working folder. A front matter `logo:` resolves like an embed: next to the note, then from the vault root, then by name. A missing or unreadable file warns and prints no logo.
+- `--logo brand.png` prints the image top right, centred on the header line, 7 mm tall. A `--logo` path is read from anywhere, relative to the working folder. A front matter `logo:` resolves like an embed: next to the note, then from the vault root, then by name. A missing file, or one Typst can't draw, warns and prints no logo.
 
 ## Lesson structure
 

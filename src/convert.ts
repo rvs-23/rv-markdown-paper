@@ -10,6 +10,7 @@ import { uncovered } from "./prepare/coverage.js";
 import { mermaidBlocks, prepareMermaid, type MermaidLook, type Renderer } from "./prepare/mermaid.js";
 import { FileIndex, findVault } from "./prepare/vault.js";
 import { generate, type DocMeta } from "./generate/typst.js";
+import { undrawable } from "./render.js";
 import { bodyWidthMm, loadTokens, type Tokens } from "./theme.js";
 
 export interface Prepared {
@@ -17,6 +18,8 @@ export interface Prepared {
   root: string;
   options: ResolvedOptions;
   warnings: string[];
+  /** The LaTeX of every formula set as maths. */
+  formulas: string[];
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -91,9 +94,9 @@ export function mermaidLook(tokens: Tokens, o: ResolvedOptions, orient: Resolved
 /**
  * The header logo's bytes. A `--logo` path is the user's own, read from anywhere,
  * relative to the working folder; a front matter `logo:` resolves like an embed,
- * inside the vault. A missing or unreadable file warns and prints no logo.
+ * inside the vault. A missing file, or one Typst can't draw, warns and prints no logo.
  */
-function loadLogo(logo: string | undefined, fromCli: boolean, notePath: string, index: FileIndex, warnings: string[]): DocMeta["logo"] {
+async function loadLogo(logo: string | undefined, fromCli: boolean, notePath: string, index: FileIndex, warnings: string[]): Promise<DocMeta["logo"]> {
   if (!logo) return undefined;
   const file = fromCli ? resolve(logo) : index.resolve(logo, dirname(notePath));
   if (!file || !existsSync(file) || !isImage(file)) {
@@ -101,14 +104,20 @@ function loadLogo(logo: string | undefined, fromCli: boolean, notePath: string, 
     return undefined;
   }
   const b = readFileSync(file);
-  return { data: b.toString("base64"), format: imageFormat(b) };
+  const format = imageFormat(b);
+  if ((await undrawable([`/${basename(file)}`], dirname(file), format)).length) {
+    warnings.push(`logo can't be drawn: ${logo} (Typst can't decode it)`);
+    return undefined;
+  }
+  return { data: b.toString("base64"), format };
 }
 
 /**
  * `mermaid` null means diagrams print as code; `mermaidWanted` says whether that
- * was asked for (--no-mermaid) or is because mermaid-cli wasn't found.
+ * was asked for (--no-mermaid) or is because mermaid-cli wasn't found. `badMath`
+ * holds formulas a first build failed on, with the reason; they print as code.
  */
-export async function prepare(inputPath: string, cli: CliLayer, mermaid: Renderer | null, mermaidWanted = false, mathAsCode = false): Promise<Prepared> {
+export async function prepare(inputPath: string, cli: CliLayer, mermaid: Renderer | null, mermaidWanted = false, badMath?: Map<string, string>): Promise<Prepared> {
   const path = resolve(inputPath);
   const source = readFileSync(path, "utf8");
   const fm = splitFrontMatter(source);
@@ -134,7 +143,7 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
   await prepareMermaid(tree, mermaid, (orient) => mermaidLook(tokens, options, orient ?? options.orientation));
 
   const meta: DocMeta = {
-    mathAsCode,
+    badMath,
     title,
     subtitle: text(fm.data.subtitle),
     date: formatDate(fm.data.date),
@@ -142,8 +151,9 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
     // Outside a vault both defaults are the note's folder; print it once, in the header.
     series: text(fm.data.series) ?? (vault.isVault || text(fm.data.locator) ? vault.name : undefined),
   };
-  meta.logo = loadLogo(options.logo, cli.logo !== undefined, path, index, warnings);
-  const typst = generate(tree, options, tokens, meta, warnings);
+  meta.logo = await loadLogo(options.logo, cli.logo !== undefined, path, index, warnings);
+  const formulas = new Set<string>();
+  const typst = generate(tree, options, tokens, meta, warnings, formulas);
   // One problem can be met twice (a heading renders for the body and the contents).
-  return { typst, root: vault.root, options, warnings: [...new Set(warnings)] };
+  return { typst, root: vault.root, options, warnings: [...new Set(warnings)], formulas: [...formulas] };
 }

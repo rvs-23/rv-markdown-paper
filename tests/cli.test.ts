@@ -77,4 +77,15 @@ describe("cli", () => {
     writeFileSync(file, "# Title\n");
     expect(run([file, "--typst"]).code).toBe(0);
   });
+  it("only the formulas that fail print as code", () => {
+    const file = join(dir, "maths.md");
+    writeFileSync(file, "Good $x^2$ and\n\n$$\n\\frac{1}{2}\n$$\n\n$$\n\\begin{foo} a \\end{foo}\n$$\n\nInline $\\begin{array} a & b \\end{array}$, then $y_1$.\n");
+    const r = run([file]);
+    expect(r.code).toBe(0);
+    const warnings = r.err.split("mdpdf: warning: ").slice(1);
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain("unknown environment: \\foo");
+    expect(warnings[1]).toContain("\\begin{array}");
+    expect(existsSync(join(dir, "maths.pdf"))).toBe(true);
+  });
 });

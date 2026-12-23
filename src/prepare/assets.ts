@@ -314,7 +314,9 @@ function resolveEmbed(e: EmbedNode, dir: string, index: FileIndex, warnings: str
     warnings.push(`embed ${e.target}: this file type can't be drawn, so only its name prints`);
     return { kind: "file", label: basename(p) };
   }
-  const { body } = splitFrontMatter(readFileSync(p, "utf8"));
+  // An embed's front matter never prints, so a fault in it costs a warning, not the build.
+  const { body } = splitFrontMatter(readFileSync(p, "utf8"), (reason) =>
+    warnings.push(`embed ${e.target}: ${reason.split("\n")[0]!.replace(/:$/, "")}`));
   let tree = parseMarkdown(body, warnings);
   const name = basename(p, extname(p));
   if (anchor) {

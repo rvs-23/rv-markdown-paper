@@ -23,13 +23,14 @@ export interface DocMeta {
   series: string | undefined;
   /** Header logo: the file's bytes in base64, and its format. */
   logo?: { data: string; format: string };
-  /** Print every formula as code: the retry after mitex failed the compile. */
-  mathAsCode?: boolean;
+  /** Formulas mitex failed the compile on, with the reason: they print as code. */
+  badMath?: Map<string, string>;
 }
 
 interface Ctx {
   o: ResolvedOptions;
-  mathAsCode: boolean;
+  badMath: Map<string, string>;
+  formulas: Set<string>;
   tokens: Tokens;
   fig: number;
   code: number;
@@ -85,10 +86,10 @@ export const TEMPLATE_FUNCS = [
   "ref-target", "xref", "orient", "kbd", "uline", "toc", "cover-page",
 ];
 
-export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: DocMeta, warnings: string[] = []): string {
+export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: DocMeta, warnings: string[] = [], formulas = new Set<string>()): string {
   const page = tokens.page[o.pageSize];
   const ctx: Ctx = {
-    o, mathAsCode: meta.mathAsCode ?? false, tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
+    o, badMath: meta.badMath ?? new Map(), formulas, tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
     widthMm: bodyWidthMm(tokens, o, o.orientation), orient: o.orientation,
     cueMm: page.cue, noted: new Set(), fnScope: "mdpdf-fn", embeds: 0, expanding: new Set(), warnings, inTable: false, headerNotes: null, row: 0, tables: 0, eq: 0, ids: new Set(), containerDepth: 0, sectionNums: null, knownIds: collectIds(tree),
   };
@@ -231,7 +232,7 @@ function block(n: RootContent, ctx: Ctx): string {
     case "code": return code(n, ctx);
     case "math": return mathOut(n.value, true, ctx, ((n.data ?? {}) as { id?: string }).id);
     case "table": return table(n, ctx);
-    case "blockquote": return `#quote-block[\n${inContainer(ctx, () => blocksOut(n.children, ctx))}\n]`;
+    case "blockquote": return `#quote-block[\n${inContainer(ctx, () => withWidth(ctx, ctx.widthMm - ctx.tokens.component.quote.inset, () => blocksOut(n.children, ctx)))}\n]`;
     case "callout": return callout(n, ctx);
     case "thematicBreak": return `#hrule()`;
     case "containerDirective": return directive(n as never, ctx);
@@ -366,10 +367,13 @@ function heading(h: Heading, ctx: Ctx, rule = false): string {
 function list(l: List, ctx: Ctx): string {
   const depth = ctx.listDepth;
   ctx.listDepth++;
-  const items = l.children.map((it) => listItem(it, ctx));
-  ctx.listDepth--;
   // Any task item makes a task list; plain items in it keep a bullet.
-  if (l.children.some((it) => typeof it.checked === "boolean")) {
+  const tasks = l.children.some((it) => typeof it.checked === "boolean");
+  const { space, component } = ctx.tokens;
+  const column = tasks ? component.task.box + component.task.gap : l.ordered ? space.numeralColumn : space.bulletColumn;
+  const items = l.children.map((it) => listItem(it, column, ctx));
+  ctx.listDepth--;
+  if (tasks) {
     const arr = l.children.map((it, i) => `(done: ${typeof it.checked === "boolean" ? String(it.checked) : "none"}, body: [${items[i]}])`);
     return `#task-list(depth: ${depth}, (${arr.join(", ")},))`;
   }
@@ -378,8 +382,9 @@ function list(l: List, ctx: Ctx): string {
   return `#bullet-list(depth: ${depth}, (${arr},))`;
 }
 
-function listItem(it: ListItem, ctx: Ctx): string {
-  return withWidth(ctx, ctx.widthMm - ctx.tokens.space.bulletColumn, () =>
+/** `column` is the width, in mm, of the marker beside the item. */
+function listItem(it: ListItem, column: number, ctx: Ctx): string {
+  return withWidth(ctx, ctx.widthMm - column, () =>
     // paragraph() makes an image alone in its paragraph a figure, as it is elsewhere.
     it.children.map((c) => (isPageBreak(c) ? "" : c.type === "paragraph" ? paragraph(c, ctx) : block(c, ctx))).join("\n\n"));
 }
@@ -392,11 +397,8 @@ const LANG_LABEL: Record<string, string> = {
 /** LaTeX mitex can't convert prints as code, with a warning, instead of failing the build. */
 function mathOut(tex: string, display: boolean, ctx: Ctx, id?: string): string {
   const bad = unknownCommands(tex);
-  const problem = bad.length ? `unsupported LaTeX ${bad.map((b) => "\\" + b).join(", ")}` : latexProblem(tex);
-  if (ctx.mathAsCode) {
-    const src = display ? `$$${tex}$$` : `$${tex}$`;
-    return display ? code({ type: "code", lang: "latex", meta: null, value: src }, ctx) : `#icode(${str(src)})`;
-  }
+  const problem = bad.length ? `unsupported LaTeX ${bad.map((b) => "\\" + b).join(", ")}` : (latexProblem(tex) ?? ctx.badMath.get(tex));
+  if (!problem) ctx.formulas.add(tex);
   if (!problem) return display ? `${refTarget(id, "eq", ++ctx.eq, ctx)}#display-math(${str(tex)})` : `#imath(${str(tex)})`;
   const what = bad.length ? problem : `LaTeX error (${problem}) in ${display ? "$$" : "$"}${tex}${display ? "$$" : "$"}`;
   ctx.warnings.push(`${what}: printed as code${id ? `; references to ${id} print as written` : ""}`);
@@ -742,7 +744,8 @@ function lessonBody(nodes: RootContent[], ctx: Ctx): string {
       const a = r.answer!;
       const label = labelFor(ctx.tokens, ctx.o.lang, a.title ? inlinePlain(a.title) : "answer");
       const q = r.question!.children[0]!;
-      const qBody = q.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).join("\n\n");
+      const qBody = withWidth(ctx, ctx.widthMm - ctx.tokens.space.numeralColumn, () =>
+        q.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).join("\n\n"));
       ctx.calloutDepth++;
       const answer = withWidth(ctx, ctx.cueMm, () => blocksOut(a.children, ctx));
       ctx.calloutDepth--;

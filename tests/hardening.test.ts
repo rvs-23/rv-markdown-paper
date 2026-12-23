@@ -250,3 +250,49 @@ describe("review 2026-12-22", () => {
     expect(r.warnings.filter((w) => w.includes("only its name prints"))).toHaveLength(2);
   });
 });
+
+describe("review 2026-12-22, findings 7 to 10", () => {
+  it("an embedded note with invalid front matter prints its body and names the note", async () => {
+    const r = await render({ "note.md": "Before.\n\n![[broken]]\n\nAfter.\n", "broken.md": "---\ntitle: a: b: [c\n---\nEmbedded body.\n" });
+    expect(r.typst).toContain("Embedded body");
+    expect(r.typst).toContain("After");
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toMatch(/^embed broken: front matter is not valid YAML: .*line 1, column 8$/);
+  });
+
+  it("invalid front matter in the note itself still stops the run", async () => {
+    await expect(render({ "note.md": "---\ntitle: a: b: [c\n---\nBody.\n" }, {}, false)).rejects.toThrow("front matter is not valid YAML");
+  });
+
+  it("a logo Typst can't decode warns and is left out, from the flag or front matter", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width=10 height="10"><rect width="5" height="5"/></svg>';
+    const fm = await render({ "note.md": "---\nlogo: bad.svg\n---\nBody.\n", "bad.svg": svg });
+    const flag = await render({ "note.md": "Body.\n" }, { logo: join(fm.vault, "bad.svg") });
+    for (const r of [fm, flag]) {
+      expect(r.typst).toContain("logo: none");
+      expect(r.warnings).toEqual([expect.stringMatching(/^logo can't be drawn: .*bad\.svg /)]);
+    }
+  });
+
+  it("an SVG logo with a long comment before its root prints", async () => {
+    const svg = `<?xml version="1.0"?>\n<!-- ${"licence ".repeat(400)}-->\n<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg>`;
+    const r = await render({ "note.md": "---\nlogo: long.svg\n---\nBody.\n", "long.svg": svg });
+    expect(r.warnings).toEqual([]);
+    expect(r.typst).toContain('logo-format: "svg"');
+  });
+
+  it("code wraps to the width its container leaves it", async () => {
+    const code = `\`\`\`\n${"x".repeat(600)}\n\`\`\``;
+    const pad = (k: number) => code.replace(/^/gm, " ".repeat(k));
+    // An unbroken run is cut at the limit, so the longest line is the room in characters.
+    const longest = async (md: string, type = "default") => {
+      const r = await render({ "note.md": md }, { type }, false);
+      const src = /#code-block\(\d+, "([^"]*)"/.exec(r.typst)![1]!;
+      return Math.max(...src.split("\\n").map((l) => l.length));
+    };
+    const bullet = await longest(`- a\n  - b\n    - c\n\n${pad(6)}`);
+    expect(await longest(`1. a\n   1. b\n      1. c\n\n${pad(9)}`)).toBeLessThan(bullet);
+    expect(await longest(`> a\n>\n${code.replace(/^/gm, "> ")}`)).toBeLessThan(await longest(code));
+    expect(await longest(`## K\n\n1. Q\n\n${pad(3)}\n\n> [!answer]- A\n> Yes.`, "lesson")).toBeLessThan(await longest(`## K\n\n${code}`, "lesson"));
+  });
+});

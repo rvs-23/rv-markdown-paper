@@ -6,7 +6,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FLAGS, OptionError, type CliLayer, type Flag } from "./options.js";
 import { prepare } from "./convert.js";
-import { compile, formatOf, OutputError, TypstError } from "./render.js";
+import { badFormulas, compile, formatOf, OutputError, TypstError } from "./render.js";
 import { mermaidRenderer } from "./prepare/mmdc.js";
 import { isNoteFile } from "./prepare/vault.js";
 
@@ -104,10 +104,13 @@ async function main(argv: string[]): Promise<number> {
   } catch (e) {
     if (!(e instanceof TypstError)) throw e;
     if (/@preview\/mitex/.test(e.message)) {
-      // LaTeX the pre-check missed shouldn't cost the whole document: build again
-      // with every formula printed as code.
-      console.error(`mdpdf: warning: a formula failed to convert (${e.message.replace(/^.*error: /s, "").trim()}); all maths prints as code`);
-      const plain = await prepare(input, layer, values["no-mermaid"] ? null : mermaidRenderer(), false, true);
+      // LaTeX the pre-check missed shouldn't cost the whole document: find the
+      // formulas that fail, and build again with only those printed as code. If each
+      // one works alone, they all print as code.
+      let bad = await badFormulas(result.formulas, result.root);
+      if (!bad.size) bad = new Map(result.formulas.map((f) => [f, "it failed to convert"]));
+      const plain = await prepare(input, layer, values["no-mermaid"] ? null : mermaidRenderer(), false, bad);
+      for (const w of plain.warnings) if (!result.warnings.includes(w)) console.error(`mdpdf: warning: ${w}`);
       ({ warnings } = await compile(plain.typst, plain.root, output));
     } else {
       // A Typst crash inside a drawn diagram shouldn't cost the whole document:
