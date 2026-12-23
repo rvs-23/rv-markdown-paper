@@ -119,7 +119,7 @@ export async function prepare(inputPath: string, cli: CliLayer, mermaid: Rendere
   coverageWarning(fm.body, warnings);
 
   const tokens = loadTokens();
-  const tree = parseMarkdown(fm.body);
+  const tree = parseMarkdown(fm.body, warnings);
   // Obsidian notes often keep the title in front matter (or the file name) instead of a `#` heading.
   const fmTitle = text(fm.data.title);
   const title = takeTitle(tree) ?? (fmTitle ? [{ type: "text" as const, value: fmTitle }] : null);

@@ -51,11 +51,11 @@
   let vstack(..parts) = grid(columns: (100%,), ..parts.pos().filter(p => p != none).map(p => {
     if type(p) == array { block(inset: (top: p.at(0)), above: 0pt, below: 0pt, width: 100%, p.at(1)) } else { p }
   }))
-  // Sets the first line's top edge as if it were body text, so a marker or cue in
-  // another size shares the body's first baseline when both are top-aligned.
-  let on-body-line(r, it) = {
-    set text(top-edge: asc * body.size, bottom-edge: -desc * r.size)
-    set par(leading: r.leading - asc * body.size - desc * r.size)
+  // Sets the first line's top edge as if it were body text (or text of `size`), so a
+  // marker or cue in another size shares its first baseline when both are top-aligned.
+  let on-body-line(r, it, size: body.size) = {
+    set text(top-edge: asc * size, bottom-edge: -desc * r.size)
+    set par(leading: r.leading - asc * size - desc * r.size)
     it
   }
   // A fixed-width inline label sitting on the text baseline (an inline box rests
@@ -225,7 +225,9 @@
     show footnote.entry: it => context {
       let n = str(counter(footnote).at(it.note.location()).first())
       let w = calc.max(k.footnoteNumberColumn, measure(style(t.footnote, n)).width + k.footnoteNumberGap)
-      style(t.footnote, par(leading: lead(t.footnote), hanging-indent: w, ibox(w, n) + it.note.body))
+      // A grid, not a hanging paragraph: a footnote may hold lists and code.
+      set par(leading: lead(t.footnote), spacing: gap(0pt, a: t.footnote, b: t.footnote))
+      style(t.footnote, grid(columns: (w, 1fr), n, it.note.body))
     }
 
     // Headings: default layout sets them in the column; lesson sets them in the cue.
@@ -281,12 +283,17 @@
   // Content under a numbered `### 4. Step` hangs at the numeral column.
   let step-body(it) = block(inset: (left: s.numeralColumn), breakable: true, above: 0pt, below: 0pt, width: 100%, it)
 
-  let marker(r, it) = on-body-line(r, style(r, it))
+  // A list numeral, scaled to the text beside it (smaller in a footnote or cue).
+  let marker(r, it) = context {
+    let f = text.size / body.size
+    let r = (..r, size: r.size * f, leading: r.leading * f)
+    on-body-line(r, style(r, it), size: text.size)
+  }
   let list-block(above, items, apart) = block(above: gap(above), below: gap(s.paragraph), stack(spacing: gap(apart), ..items))
 
   let bullet-list(depth: 0, items) = list-block(s.listAbove, items.map(it => grid(
     columns: (s.bulletColumn, 1fr),
-    text(fill: if depth == 0 { c.k3 } else { c.k4 }, top-edge: asc * body.size, th.glyphs.bullet),
+    text(fill: if depth == 0 { c.k3 } else { c.k4 }, top-edge: asc * 1em, th.glyphs.bullet),
     it,
   )), s.listItem)
 

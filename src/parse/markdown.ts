@@ -51,21 +51,30 @@ declare module "mdast" {
  * Remove `%%comments%%`, trailing `^block-ids` and Pandoc-style `{#id .class}`
  * attributes (on headings, images and display maths, from older notes),
  * leaving code fences and code spans alone.
+ *
+ * Args:
+ *   src: The note's body.
+ *   warnings: Receives a warning when a `%%` is never closed.
+ *   literal: The position of an unclosed `%%`, printed as text. Set only when the
+ *     function runs again after finding one.
  */
-export function preprocess(src: string): string {
+export function preprocess(src: string, warnings?: string[], literal?: { line: number; col: number }): string {
   const out: string[] = [];
   let fence: string | null = null;
   let inComment = false;
+  let opened = { line: 0, col: 0 };
   let inMath = false;
   // Indented code: starts after a blank line, outside a list, and runs until a
   // line indented less than four columns.
   let prevBlank = true;
   let inList = false;
   let indented = false;
-  for (const line of src.split("\n")) {
+  const lines = src.split("\n");
+  for (const [at, line] of lines.entries()) {
     // Fences inside callouts and quotes start after `>` markers.
     const bare = line.replace(/^\s*(?:>\s?)*/, "");
-    const f = /^\s*(`{3,}|~{3,})/.exec(bare);
+    // A backtick fence has no backticks after it: "```x``` text" is a code span.
+    const f = /^\s*(`{3,}(?!.*`)|~{3,})/.exec(bare);
     if (fence) {
       out.push(line);
       if (f && f[1]![0] === fence[0] && f[1]!.length >= fence.length && bare.trim() === f[1]) fence = null;
@@ -111,7 +120,15 @@ export function preprocess(src: string): string {
         i = stop;
         continue;
       }
-      if (line.startsWith("%%", i)) { inComment = true; i += 2; continue; }
+      if (line.startsWith("%%", i)) {
+        if (literal?.line === at && literal.col === i) res += "%%";
+        else {
+          inComment = true;
+          opened = { line: at, col: i };
+        }
+        i += 2;
+        continue;
+      }
       res += line[i];
       i++;
     }
@@ -170,6 +187,11 @@ export function preprocess(src: string): string {
       continue;
     }
     out.push(res, ...after);
+  }
+  // Left as a comment, an unclosed `%%` would drop the rest of the note.
+  if (inComment) {
+    warnings?.push(`odd number of %% marks, so the last prints as text (a stray one may be further up): "${lines[opened.line]!.slice(opened.col).trim().slice(0, 40)}"`);
+    return preprocess(src, warnings, opened);
   }
   return out.join("\n");
 }
@@ -354,8 +376,8 @@ function imageWidths(node: Parent, src: string): void {
   }
 }
 
-export function parseMarkdown(body: string): Root {
-  const src = preprocess(body);
+export function parseMarkdown(body: string, warnings?: string[]): Root {
+  const src = preprocess(body, warnings);
   const tree = unified()
     .use(remarkParse)
     .use(remarkGfm, { singleTilde: false })

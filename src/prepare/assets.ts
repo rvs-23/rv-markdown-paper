@@ -9,7 +9,7 @@ import type { EmbedNode } from "../parse/markdown.js";
 import { parseMarkdown } from "../parse/markdown.js";
 import { splitFrontMatter } from "../parse/frontmatter.js";
 import type { EmbedData, ImageData } from "./data.js";
-import { FileIndex, rootPath } from "./vault.js";
+import { FileIndex, isNoteFile, rootPath } from "./vault.js";
 import { undrawable } from "../render.js";
 
 const IMAGE = new Set([".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"]);
@@ -305,14 +305,18 @@ function resolveEmbed(e: EmbedNode, dir: string, index: FileIndex, warnings: str
   }
   if (FILE_ONLY.has(ext)) return { kind: "file", label: basename(file!) };
   if (!notes) return { kind: "missing" };
-  const p = file ? index.resolve(file, dir, ext === ".md" ? [""] : [".md", ""]) : null;
+  const p = file ? index.resolve(file, dir, isNoteFile(file) ? [""] : [".md", ""]) : null;
   if (!p) {
     warnings.push(`embed not found: ${e.target}`);
     return { kind: "missing" };
   }
+  if (!isNoteFile(p)) {
+    warnings.push(`embed ${e.target}: this file type can't be drawn, so only its name prints`);
+    return { kind: "file", label: basename(p) };
+  }
   const { body } = splitFrontMatter(readFileSync(p, "utf8"));
-  let tree = parseMarkdown(body);
-  const name = basename(p, ".md");
+  let tree = parseMarkdown(body, warnings);
+  const name = basename(p, extname(p));
   if (anchor) {
     const section = sliceSection(tree, anchor);
     if (!section) {

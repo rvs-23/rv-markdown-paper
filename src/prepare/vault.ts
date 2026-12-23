@@ -128,6 +128,11 @@ export class FileIndex {
   }
 }
 
+/** Whether a file is a Markdown note, by its extension. */
+export function isNoteFile(path: string): boolean {
+  return /\.(?:md|markdown)$/i.test(path);
+}
+
 export function inside(root: string, p: string): boolean {
   const r = relative(root, p);
   return r === "" || (!r.startsWith("..") && !r.startsWith(sep) && !/^[A-Za-z]:/.test(r));
