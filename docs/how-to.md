@@ -67,8 +67,8 @@ or `mdpdf note.md --lang kn`. Devanagari and Kannada glyphs always draw, through
 
 Mermaid blocks need mermaid-cli and Chrome. Without them, `mdpdf` prints the diagram source as a code block.
 
-1. Install mermaid-cli: `npm install -g @mermaid-js/mermaid-cli`. Versions 11 and 12 are supported and draw the same diagrams; any other major version prints a warning.
-2. Install Google Chrome. On macOS the default install path is found for you.
+1. Install mermaid-cli and Puppeteer, which it uses to run Chrome: `npm install -g @mermaid-js/mermaid-cli@12 puppeteer@25`. mermaid-cli 12 needs Node 22.13 or later. Versions 11 and 12 are supported and draw the same diagrams; any other major version prints a warning.
+2. Install a Chrome: `puppeteer browsers install chrome-headless-shell`, the small build the tests use. If you have Google Chrome, you can skip this: on macOS its default install path is found for you.
 3. If `mmdc` is not on your PATH, point to it: `export MDPDF_MMDC=/path/to/mmdc`.
 4. If Chrome lives elsewhere: `export PUPPETEER_EXECUTABLE_PATH=/path/to/chrome`.
 
@@ -203,6 +203,17 @@ npm run test:browser   # the diagram tests: mermaid-cli and Chrome
 npm run test:all       # both
 ```
 
-All need Typst on PATH. `npm test` is the one for CI: it gives the same result on any machine with Typst and Poppler. The browser tests depend on the mermaid-cli and Chrome versions installed, so run them where those are fixed, and skip them otherwise. They are written against mermaid-cli 12.2.0 with Puppeteer's chrome-headless-shell. Type-check only: `npm run typecheck`.
+All need Node 22.12 or later and Typst on PATH. `npm test` gives the same result on any machine with Typst and Poppler; without Poppler, some layout tests skip themselves. The diagram tests skip themselves without `mmdc`, and depend on the mermaid-cli and Chrome versions installed. They are written against mermaid-cli 12.2.0 with Puppeteer's chrome-headless-shell. Type-check only: `npm run typecheck`.
 
-GitHub runs the type check and `npm test` on each pull request and on `main`, with Typst 0.14.2 and 0.15.1. A second job runs the diagram tests with mermaid-cli 12.2.0.
+GitHub runs these on each pull request and on `main` (`.github/workflows/test.yml`):
+
+| Check | Runs |
+|---|---|
+| `Typst 0.14.2`, `Typst 0.15.1` | The type check and `npm test`, on the oldest supported Typst and the current one. |
+| `Diagrams` | `npm run test:browser`, with fixed versions of mermaid-cli, Puppeteer and Chrome. |
+
+A pull request can't merge until all three pass. That rule is a GitHub ruleset on `main`, and it knows the checks by name. When you change a Typst version in the workflow, change the name in the ruleset too, or merging stays blocked.
+
+## Update the maths package
+
+mitex is a copy in `typst/packages/preview/mitex/<version>`, so Typst never downloads it. To update it, put the new version's folder there in place of the old one, then change the version in `lib.typ`, `src/render.ts` and `src/generate/latex.ts`. Run `npm test` on every Typst version the workflow lists: a new mitex can use symbol names that an older Typst doesn't have.
