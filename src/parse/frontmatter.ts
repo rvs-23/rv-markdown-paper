@@ -6,7 +6,8 @@ export interface FrontMatter {
   body: string;
 }
 
-export function splitFrontMatter(source: string): FrontMatter {
+/** Invalid YAML throws, unless `onInvalid` takes the reason; then the data is empty. */
+export function splitFrontMatter(source: string, onInvalid?: (reason: string) => void): FrontMatter {
   const text = source.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   const m = /^---[ \t]*\n(?:([\s\S]*?)\n)?(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
   if (!m) return { data: {}, body: text };
@@ -14,7 +15,9 @@ export function splitFrontMatter(source: string): FrontMatter {
   try {
     data = parseYaml(m[1] ?? "") ?? {};
   } catch (e) {
-    throw new Error(`front matter is not valid YAML: ${(e as Error).message}`);
+    const reason = `front matter is not valid YAML: ${(e as Error).message}`;
+    if (!onInvalid) throw new Error(reason);
+    onInvalid(reason);
   }
   if (typeof data !== "object" || Array.isArray(data)) data = {};
   return { data: data as Record<string, unknown>, body: text.slice(m[0].length) };
