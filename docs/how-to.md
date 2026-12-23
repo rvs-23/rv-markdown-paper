@@ -205,4 +205,4 @@ npm run test:all       # both
 
 All need Typst on PATH. `npm test` is the one for CI: it gives the same result on any machine with Typst and Poppler. The browser tests depend on the mermaid-cli and Chrome versions installed, so run them where those are fixed, and skip them otherwise. They are written against mermaid-cli 12.2.0 with Puppeteer's chrome-headless-shell. Type-check only: `npm run typecheck`.
 
-GitHub runs the type check and `npm test` on each pull request and on `main`, with Typst 0.14.2 and 0.15.1. It doesn't run the diagram tests.
+GitHub runs the type check and `npm test` on each pull request and on `main`, with Typst 0.14.2 and 0.15.1. A second job runs the diagram tests with mermaid-cli 12.2.0.
