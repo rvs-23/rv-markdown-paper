@@ -394,7 +394,13 @@ interface Item { index: number; source: string }
 const FIXED_DATE = "D:20000101000000+00'00'";
 
 /**
- * Chrome's one-page PDF of a finished SVG, sized to it exactly, with its date
+ * A length in px as the inches to ask Chrome for. Chrome rounds a page up to
+ * whole points, so 164 pt, which is 218.667 px and a hair over, came out as 165.
+ */
+const pageInches = (px: number): string => `${(px * 0.75 - 0.001) / 72}in`;
+
+/**
+ * Chrome's one-page PDF of a finished SVG, sized to it, with its date
  * stamps fixed so the bytes repeat. Base64, for the Typst source.
  */
 async function drawPdf(page: Page, svg: string): Promise<string> {
@@ -402,7 +408,7 @@ async function drawPdf(page: Page, svg: string): Promise<string> {
   const h = parseFloat(/<svg\b[^>]*\sheight="([\d.]+)"/.exec(svg)?.[1] ?? "0");
   await page.setContent(`<!doctype html><style>@page{size:${w}px ${h}px;margin:0}html,body{margin:0;padding:0;background:transparent}svg{display:block}</style>${svg}`);
   await page.evaluate(FONTS_LOADED);
-  const pdf = Buffer.from(await page.pdf({ width: `${w}px`, height: `${h}px`, printBackground: true, omitBackground: true, pageRanges: "1", margin: { top: 0, right: 0, bottom: 0, left: 0 } }));
+  const pdf = Buffer.from(await page.pdf({ width: pageInches(w), height: pageInches(h), printBackground: true, omitBackground: true, pageRanges: "1", margin: { top: 0, right: 0, bottom: 0, left: 0 } }));
   // Same-length stamps, so the xref offsets stay valid.
   const fixed = pdf.toString("latin1").replace(/\/(CreationDate|ModDate) \((D:[^)]*)\)/g, (m, k: string, d: string) =>
     d.length === FIXED_DATE.length ? `/${k} (${FIXED_DATE})` : m);
