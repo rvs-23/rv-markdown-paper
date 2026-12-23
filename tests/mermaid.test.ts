@@ -449,10 +449,20 @@ describe.skipIf(!render)("mermaid-cli render", () => {
     expect(pdf).toContain("/CreationDate (D:20000101000000+00'00')");
     expect(pdf).toMatch(/NotoSansDevanagari/);
     expect(pdf).toMatch(/NotoSansKannada/);
-    // Page size in pt is the SVG's px × 0.75.
-    const box = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)!;
-    expect(parseFloat(box[1]!)).toBeCloseTo(svgWidth(a!.svg) * 0.75, 1);
     expect(b!.pdf).toBe(a!.pdf);
+  });
+
+  it("gives a Hindi or Kannada diagram a PDF page of its own size, whatever that size is", async () => {
+    // Text widths differ by system, so one diagram can miss a size that Chrome rounds up.
+    const labels = ["ब्राह्मी", "क", "नमस्ते", "नमस्ते दुनिया", "ಕನ್ನಡ ಪಠ್ಯ ಉದಾಹರಣೆ", "हिंदी में लंबा लेबल यहाँ"];
+    const drawn = await render!(labels.map((t) => `flowchart LR\n  A[${t}] --> B[x]\n`), look);
+    for (const [i, d] of drawn.entries()) {
+      const box = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(Buffer.from(d!.pdf!, "base64").toString("latin1"))!;
+      const height = parseFloat(/<svg\b[^>]*\sheight="([\d.]+)"/.exec(d!.svg)![1]!);
+      // Chrome writes page sizes in steps of 0.24 pt, so the nearest one is at most 0.12 pt off.
+      expect(Math.abs(parseFloat(box[1]!) - svgWidth(d!.svg) * 0.75), `${labels[i]}: width`).toBeLessThan(0.125);
+      expect(Math.abs(parseFloat(box[2]!) - height * 0.75), `${labels[i]}: height`).toBeLessThan(0.125);
+    }
   });
 
   it("warns when a diagram still prints below the readable floor, naming its size", async () => {

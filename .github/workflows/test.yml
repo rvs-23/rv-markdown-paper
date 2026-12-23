@@ -38,3 +38,31 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # Versions are fixed: a new Mermaid or Chrome can move text in a diagram.
+  diagrams:
+    name: Diagrams
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TYPST: "0.15.1"
+      MERMAID_CLI: "12.2.0"
+      PUPPETEER: "25.19.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install Typst
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v$TYPST/typst-x86_64-unknown-linux-musl.tar.xz" | tar -xJ
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/
+      # These tests skip themselves without mmdc, so a missing one must stop the run.
+      - name: Install mermaid-cli and Chrome
+        run: |
+          PUPPETEER_SKIP_DOWNLOAD=1 npm install -g "@mermaid-js/mermaid-cli@$MERMAID_CLI" "puppeteer@$PUPPETEER"
+          puppeteer browsers install chrome-headless-shell
+          mmdc --version
+      - run: npm ci
+      - run: npm run test:browser
