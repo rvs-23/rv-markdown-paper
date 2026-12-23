@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SPEC = fileURLToPath(new URL("../../typst/packages/preview/mitex/0.2.6/specs/latex/standard.typ", import.meta.url));
+const SPEC = fileURLToPath(new URL("../../typst/packages/preview/mitex/0.2.8/specs/latex/standard.typ", import.meta.url));
 // Handled by mitex's parser itself rather than its command table.
 const BUILT_IN = ["left", "right", "middle", "begin", "end", "frac", "sqrt", "text"];
 

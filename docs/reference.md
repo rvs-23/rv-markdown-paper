@@ -164,7 +164,7 @@ A paragraph that holds only an image, `![caption](path)` or `![[path]]`, becomes
 
 A `$` is not maths when whitespace follows the opening one, whitespace precedes the closing one, or a digit follows the closing one. `$5 and $10` prints as text.
 
-A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked. `Vmatrix` prints as code for now, because mitex and Typst 0.15 disagree on its brackets.
+A `%` starts a LaTeX comment to the end of its line; `\%` prints a percent sign. A formula that mitex fails on (an unknown command or environment, unbalanced braces) prints as code with a warning, and the others still print as maths; comments are not checked. `Vmatrix` prints as code for now, because mitex gives it a bracket that Typst refuses. On Typst 0.14, so do `\trianglelefteq`, `\unlhd` and the other triangle relations: mitex uses their Typst 0.15 names.
 
 ### Mermaid
 

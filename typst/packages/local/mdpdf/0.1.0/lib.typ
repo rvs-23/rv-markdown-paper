@@ -4,7 +4,7 @@
 //
 // Two page styles share these functions: `default` (one column, an Obsidian note)
 // and `lesson` (Cornell: headings and margin notes in a cue column beside the body).
-#import "@preview/mitex:0.2.6": mimath, mi
+#import "@preview/mitex:0.2.8": mimath, mi
 
 /// Builds the template from a theme and the page chrome.
 ///

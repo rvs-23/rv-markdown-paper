@@ -88,4 +88,16 @@ describe("cli", () => {
     expect(warnings[1]).toContain("\\begin{array}");
     expect(existsSync(join(dir, "maths.pdf"))).toBe(true);
   });
+  it("prints everyday symbols and colours as maths", () => {
+    // mitex 0.2.6 named symbols that Typst 0.15 had dropped, so these printed as code.
+    const file = join(dir, "symbols.md");
+    const formulas = [
+      "\\frac{\\partial f}{\\partial x}", "\\langle x, y \\rangle", "A \\cap B", "\\bigcap_i A_i", "a \\oplus b", "a \\otimes b",
+      "a \\odot b", "\\hbar", "\\bra{x}", "\\ket{y}", "\\mathscr{L}", "\\textcolor{red}{x}", "\\textcolor[HTML]{FF0000}{x}", "\\left\\lVert x \\right\\rVert",
+    ];
+    writeFileSync(file, formulas.map((f) => `$${f}$\n`).join("\n"));
+    const r = run([file]);
+    expect(r.code).toBe(0);
+    expect(r.err).not.toContain("warning");
+  });
 });
