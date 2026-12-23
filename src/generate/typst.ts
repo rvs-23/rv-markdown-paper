@@ -144,6 +144,9 @@ function collectFootnotes(node: Root | RootContent, ctx: Ctx): void {
   if ("children" in node) for (const k of node.children as RootContent[]) collectFootnotes(k, ctx);
 }
 
+/** A spacing token in mm as it prints: A5 scales spacing down, as the theme does. */
+const space = (ctx: Ctx, mm: number): number => mm * (ctx.o.pageSize === "A5" ? ctx.tokens.page.a5SpaceScale : 1);
+
 /** Run `fn` with a different available width, restoring it afterwards. */
 function withWidth<T>(ctx: Ctx, mm: number, fn: () => T): T {
   const saved = ctx.widthMm;
@@ -205,7 +208,7 @@ function blocksOut(nodes: RootContent[], ctx: Ctx): string {
         while (j < nodes.length && !stops(nodes[j]!)) j++;
         // A `---` closing the step belongs to the next heading, which carries it.
         const end = j < nodes.length && j - 1 > i && nodes[j - 1]!.type === "thematicBreak" ? j - 1 : j;
-        const inner = inContainer(ctx, () => withWidth(ctx, ctx.widthMm - ctx.tokens.space.numeralColumn, () => blocksOut(nodes.slice(i + 1, end), ctx)));
+        const inner = inContainer(ctx, () => withWidth(ctx, ctx.widthMm - space(ctx, ctx.tokens.space.numeralColumn), () => blocksOut(nodes.slice(i + 1, end), ctx)));
         if (inner) out.push(`#step-body[\n${inner}\n]`);
         i = end - 1;
       }
@@ -256,7 +259,7 @@ function block(n: RootContent, ctx: Ctx): string {
     case "code": return code(n, ctx);
     case "math": return mathOut(n.value, true, ctx, ((n.data ?? {}) as { id?: string }).id);
     case "table": return table(n, ctx);
-    case "blockquote": return `#quote-block[\n${inContainer(ctx, () => withWidth(ctx, ctx.widthMm - ctx.tokens.component.quote.inset, () => blocksOut(n.children, ctx)))}\n]`;
+    case "blockquote": return `#quote-block[\n${inContainer(ctx, () => withWidth(ctx, ctx.widthMm - space(ctx, ctx.tokens.component.quote.inset), () => blocksOut(n.children, ctx)))}\n]`;
     case "callout": return callout(n, ctx);
     case "thematicBreak": return `#hrule()`;
     case "containerDirective": return directive(n as never, ctx);
@@ -329,12 +332,15 @@ function leadsIn(p: Paragraph, kids: PhrasingContent[]): boolean {
   return plain.endsWith(":") && plain.length <= 300;
 }
 
+/** The arguments that hand an image file to the template: its bytes, and its format when it is SVG. */
+const imageOut = (path: string, svg?: boolean): string => `read(${str(path)}, encoding: none)${svg ? ', format: "svg"' : ""}`;
+
 function figureImage(img: Image, ctx: Ctx): string {
   const d = (img.data ?? {}) as ImageData;
   if (!d.path) return `#missing-ref(${str(img.url)})`;
   const n = ++ctx.fig;
   const caption = img.alt ? `[${captionOut(img.alt, ctx)}]` : "none";
-  return `${refTarget(d.id, "fig", n, ctx)}#figure-image(${n}, read(${str(d.path)}, encoding: none), width-px: ${d.width ?? d.naturalPx ?? "none"}, caption: ${caption})`;
+  return `${refTarget(d.id, "fig", n, ctx)}#figure-image(${n}, ${imageOut(d.path, d.svg)}, width-px: ${d.width ?? d.naturalPx ?? "none"}, caption: ${caption})`;
 }
 
 /** An invisible target `[@id]` resolves to, placed where the figure or equation is. */
@@ -394,8 +400,10 @@ function list(l: List, ctx: Ctx): string {
   ctx.listDepth++;
   // Any task item makes a task list; plain items in it keep a bullet.
   const tasks = l.children.some((it) => typeof it.checked === "boolean");
-  const { space, component } = ctx.tokens;
-  const column = tasks ? component.task.box + component.task.gap : l.ordered ? space.numeralColumn : space.bulletColumn;
+  const { space: gaps, component, page } = ctx.tokens;
+  // The box scales with the type beside it, not with the spacing.
+  const box = component.task.box * (ctx.o.pageSize === "A5" ? page.a5TypeScale : 1);
+  const column = tasks ? box + space(ctx, component.task.gap) : space(ctx, l.ordered ? gaps.numeralColumn : gaps.bulletColumn);
   const items = l.children.map((it) => listItem(it, column, ctx));
   ctx.listDepth--;
   const cue = ctx.inCue ? "cue: true, " : "";
@@ -421,14 +429,16 @@ const LANG_LABEL: Record<string, string> = {
 };
 
 /** LaTeX mitex can't convert prints as code, with a warning, instead of failing the build. */
-function mathOut(tex: string, display: boolean, ctx: Ctx, id?: string): string {
+function mathOut(source: string, display: boolean, ctx: Ctx, id?: string): string {
+  // mitex gives `Vmatrix` a bracket Typst refuses, so it is set as a matrix between double bars.
+  const tex = source.replaceAll("\\begin{Vmatrix}", "\\left\\lVert\\begin{matrix}").replaceAll("\\end{Vmatrix}", "\\end{matrix}\\right\\rVert");
   const bad = unknownCommands(tex);
   const problem = bad.length ? `unsupported LaTeX ${bad.map((b) => "\\" + b).join(", ")}` : (latexProblem(tex) ?? ctx.badMath.get(tex));
   if (!problem) ctx.formulas.add(tex);
   if (!problem) return display ? `${refTarget(id, "eq", ++ctx.eq, ctx)}#display-math(${str(tex)})` : `#imath(${str(tex)})`;
-  const what = bad.length ? problem : `LaTeX error (${problem}) in ${display ? "$$" : "$"}${tex}${display ? "$$" : "$"}`;
+  const what = bad.length ? problem : `LaTeX error (${problem}) in ${display ? "$$" : "$"}${source}${display ? "$$" : "$"}`;
   ctx.warnings.push(`${what}: printed as code${id ? `; references to ${id} print as written` : ""}`);
-  const src = display ? `$$${tex}$$` : `$${tex}$`;
+  const src = display ? `$$${source}$$` : `$${source}$`;
   return display ? code({ type: "code", lang: "latex", meta: null, value: src }, ctx) : `#icode(${str(src)})`;
 }
 
@@ -438,7 +448,7 @@ function code(c: Code, ctx: Ctx): string {
   const t = ctx.tokens;
   const size = t.type.code.size * (ctx.o.pageSize === "A5" ? t.page.a5TypeScale : 1);
   const adv = (t.fonts.monoAdvanceEm as Record<string, number>)[t.fonts[ctx.o.font].mono]!;
-  const inset = t.component.code.panelInset[1]! * (ctx.o.pageSize === "A5" ? t.page.a5SpaceScale : 1);
+  const inset = space(ctx, t.component.code.panelInset[1]!);
   const cols = Math.floor((ctx.widthMm - 2 * inset) / (size * adv * MM_PER_PT));
   const w = wrapCode(c.value, cols, t.component.code.hangCh);
   const label = info.label ? info.label.toUpperCase() : info.lang ? (LANG_LABEL[info.lang] ?? info.lang.toUpperCase()) : null;
@@ -561,7 +571,7 @@ function callout(c: CalloutNode, ctx: Ctx): string {
   const ins = ctx.tokens.component.callout.inset;
   ctx.calloutDepth++;
   // Two levels at most; deeper callouts flatten into their parent's level.
-  const body = folded ? "" : withWidth(ctx, ctx.widthMm - ins[1]! - ins[3]!, () => blocksOut(c.children, ctx));
+  const body = folded ? "" : withWidth(ctx, ctx.widthMm - space(ctx, ins[1]! + ins[3]!), () => blocksOut(c.children, ctx));
   ctx.calloutDepth--;
   return `#callout(${str(look)}, ${str(label)}, title: ${title}, folded: ${folded}, depth: ${Math.min(ctx.calloutDepth, 1)})[\n${body}\n]`;
 }
@@ -647,7 +657,7 @@ function embed(e: EmbedNode, ctx: Ctx): string {
   if (d.kind === "image") {
     const n = ++ctx.fig;
     const id = (e as unknown as { refId?: string }).refId;
-    return `${refTarget(id, "fig", n, ctx)}#figure-image(${n}, read(${str(d.path!)}, encoding: none), width-px: ${e.size ?? d.naturalPx ?? "none"}, caption: none)`;
+    return `${refTarget(id, "fig", n, ctx)}#figure-image(${n}, ${imageOut(d.path!, d.svg)}, width-px: ${e.size ?? d.naturalPx ?? "none"}, caption: none)`;
   }
   if (d.kind === "file") return `#file-ref(${str(d.label ?? e.target)})`;
   if (ctx.embedDepth > 0 || !d.tree) return `#missing-ref(${str(e.target)})`;
@@ -662,7 +672,7 @@ function embed(e: EmbedNode, ctx: Ctx): string {
   collectAnchors(d.tree, ctx);
   // Embedded headings drop one level.
   const kids = d.tree.children.map((k) => (k.type === "heading" ? { ...k, depth: Math.min(k.depth + 1, 6) as Heading["depth"] } : k));
-  const body = withWidth(ctx, ctx.widthMm - ctx.tokens.component.embed.inset, () =>
+  const body = withWidth(ctx, ctx.widthMm - space(ctx, ctx.tokens.component.embed.inset), () =>
     blocksOut(kids.filter((k) => k.type !== "footnoteDefinition"), ctx));
   Object.assign(ctx, saved);
   ctx.embedDepth--;
@@ -773,7 +783,7 @@ function lessonBody(nodes: RootContent[], ctx: Ctx): string {
       const a = r.answer!;
       const label = labelFor(ctx.tokens, ctx.o.lang, a.title ? inlinePlain(a.title) : "answer");
       const q = r.question!.children[0]!;
-      const qBody = withWidth(ctx, ctx.widthMm - ctx.tokens.space.numeralColumn, () =>
+      const qBody = withWidth(ctx, ctx.widthMm - space(ctx, ctx.tokens.space.numeralColumn), () =>
         q.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).join("\n\n"));
       ctx.calloutDepth++;
       const answer = cueOut(a.children, ctx);
@@ -927,7 +937,7 @@ export function inline(input: PhrasingContent[], ctx: Ctx): string {
 function footnoteBody(def: FootnoteDefinition, ctx: Ctx): string {
   const saved = { widthMm: ctx.widthMm, inCue: ctx.inCue, listDepth: ctx.listDepth, calloutDepth: ctx.calloutDepth, inTable: ctx.inTable, headerNotes: ctx.headerNotes };
   // Twice the number column leaves room for three-digit numbers, which widen it.
-  const widthMm = textWidthMm(ctx.tokens, ctx.o.pageSize, ctx.orient) - 2 * ctx.tokens.component.footnote.numberColumn;
+  const widthMm = textWidthMm(ctx.tokens, ctx.o.pageSize, ctx.orient) - 2 * space(ctx, ctx.tokens.component.footnote.numberColumn);
   Object.assign(ctx, { widthMm, inCue: false, listDepth: 0, calloutDepth: 0, inTable: false, headerNotes: null });
   const body = inContainer(ctx, () =>
     def.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).filter(Boolean).join("\n\n"));
@@ -983,12 +993,12 @@ function inlineNode(n: PhrasingContent, ctx: Ctx): string {
       return `#note(${str(key)})[${body}]`;
     }
     case "image": {
-      const p = ((n.data ?? {}) as ImageData).path;
-      return p ? `#inline-image(read(${str(p)}, encoding: none))` : `#missing-ref(${str(n.url)})`;
+      const d = (n.data ?? {}) as ImageData;
+      return d.path ? `#inline-image(${imageOut(d.path, d.svg)})` : `#missing-ref(${str(n.url)})`;
     }
     case "embed": {
       const d = (n as unknown as { data?: EmbedData }).data;
-      if (d?.kind === "image") return `#inline-image(read(${str(d.path!)}, encoding: none))`;
+      if (d?.kind === "image") return `#inline-image(${imageOut(d.path!, d.svg)})`;
       return `#missing-ref(${str(n.target)})`;
     }
     case "html": {

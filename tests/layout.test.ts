@@ -170,9 +170,9 @@ describe.skipIf(!hasPoppler)("lists in cues", () => {
     "1. Question?\n\n> [!check]- Answer\n> - delta\n",
   ].join("\n");
   /** The words of a PDF with their left and right edges, in pt. */
-  const words = async (flags: Record<string, string>) => {
+  const words = async (flags: Record<string, string>, md = lesson) => {
     const vault = mkdtempSync(join(tmpdir(), "mdpdf-cue-"));
-    writeFileSync(join(vault, "note.md"), lesson);
+    writeFileSync(join(vault, "note.md"), md);
     const p = await prepare(join(vault, "note.md"), flags, null);
     const out = join(vault, "out.pdf");
     await compile(p.typst, p.root, out);
@@ -195,5 +195,13 @@ describe.skipIf(!hasPoppler)("lists in cues", () => {
     expect(at("alpha").x0).toBeCloseTo(at("longest").x0, 1);
     // In a left cue, the longest line reaches the column's right edge, as the heading does.
     if (side === "left") expect(Math.abs(at("item").x1 - at("Part").x1)).toBeLessThan(1.5);
+  });
+
+  it.each(["left", "right"])("a word wider than a %s cue breaks instead of running out of it", async (side) => {
+    const long = "a_very_long_unbroken_identifier_name_here_ok";
+    const md = `---\ntype: lesson\n---\n# T\n\n## ${"heading".repeat(6)}\n\n:::margin\n${long}\n\n- ${long}\n- \`${long}\`\n:::\n\nBody.\n\n1. Q?\n\n> [!check]- Answer\n> ${"answer".repeat(8)}\n`;
+    const all = await words({ "cue-side": side }, md);
+    const cue = tokens.page.A4.cue * (72 / 25.4);
+    for (const w of all.filter((x) => /heading|very|identifier|answer/.test(x.w))) expect(w.x1 - w.x0, w.w).toBeLessThan(cue + 1);
   });
 });

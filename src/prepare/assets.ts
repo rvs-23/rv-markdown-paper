@@ -201,6 +201,12 @@ export function imageFormat(b: Buffer): "png" | "jpg" | "gif" | "webp" | "svg" {
   return "svg";
 }
 
+/** What the template needs to know about an image file: its pixel width, or that it is an SVG. */
+function imageFacts(path: string): Pick<ImageData, "naturalPx" | "svg"> {
+  const naturalPx = pixelWidth(path) ?? undefined;
+  return naturalPx === undefined && imageFormat(readFileSync(path)) === "svg" ? { svg: true } : { naturalPx };
+}
+
 /**
  * Pixel width of a raster image, read from its header. Images print at 96 px per
  * inch with or without `|n`; Typst would otherwise size a bare PNG at 72 dpi.
@@ -259,7 +265,7 @@ export function prepareAssets(tree: Root, notePath: string, index: FileIndex, wa
       }
       const p = index.resolve(img.url, dir);
       d.path = p && readable(p, img.url, warnings) ? rootPath(index.root, p) : null;
-      if (p && d.path) d.naturalPx = pixelWidth(p) ?? undefined;
+      if (p && d.path) Object.assign(d, imageFacts(p));
       if (!p) warnings.push(`image not found: ${img.url}`);
     } else if (node.type === "embed") {
       const e = node as EmbedNode & { data?: EmbedData };
@@ -276,19 +282,23 @@ export function prepareAssets(tree: Root, notePath: string, index: FileIndex, wa
  */
 export async function dropUndrawable(trees: Root[], root: string, warnings: string[]): Promise<void> {
   const uses = new Map<string, (() => void)[]>();
+  const svgs = new Set<string>();
   const use = (path: string, drop: () => void) => uses.set(path, [...(uses.get(path) ?? []), drop]);
   const collect = (tree: Root) => visit(tree, (node) => {
     if (node.type === "image") {
       const d = (node as Image).data as ImageData | undefined;
+      if (d?.path && d.svg) svgs.add(d.path);
       if (d?.path) use(d.path, () => (d.path = null));
     } else if (node.type === "embed") {
       const e = node as EmbedNode & { data?: EmbedData };
+      if (e.data?.path && e.data.svg) svgs.add(e.data.path);
       if (e.data?.kind === "image" && e.data.path) use(e.data.path, () => (e.data = { kind: "missing" }));
       if (e.data?.tree) collect(e.data.tree);
     }
   });
   trees.forEach(collect);
-  for (const path of await undrawable([...uses.keys()], root)) {
+  const others = [...uses.keys()].filter((p) => !svgs.has(p));
+  for (const path of (await Promise.all([undrawable(others, root), undrawable([...svgs], root, "svg")])).flat()) {
     warnings.push(`image can't be drawn: ${path.slice(1)} (Typst can't decode it)`);
     for (const drop of uses.get(path)!) drop();
   }
@@ -301,7 +311,7 @@ function resolveEmbed(e: EmbedNode, dir: string, index: FileIndex, warnings: str
   if (IMAGE.has(ext)) {
     const p = index.resolve(file!, dir);
     if (!p) warnings.push(`embed not found: ${e.target}`);
-    return p && readable(p, file!, warnings) ? { kind: "image", path: rootPath(index.root, p), naturalPx: pixelWidth(p) ?? undefined } : { kind: "missing" };
+    return p && readable(p, file!, warnings) ? { kind: "image", path: rootPath(index.root, p), ...imageFacts(p) } : { kind: "missing" };
   }
   if (FILE_ONLY.has(ext)) return { kind: "file", label: basename(file!) };
   if (!notes) return { kind: "missing" };
