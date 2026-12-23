@@ -52,6 +52,8 @@ interface Ctx {
   section: number;
   /** Cue column width, for code inside cues and answers. */
   cueMm: number;
+  /** Inside a cue or an answer, where lists line up with the column's edge. */
+  inCue: boolean;
   /** Footnotes already emitted (referenced again by label) and ones being expanded (loop guard). */
   noted: Set<string>;
   /** Label prefix for footnotes; each embedded note gets its own so labels never collide. */
@@ -98,7 +100,7 @@ export function generate(tree: Root, o: ResolvedOptions, tokens: Tokens, meta: D
   const ctx: Ctx = {
     o, badMath: meta.badMath ?? new Map(), formulas, anchors: new Map(), anchorCount: 0, jumps: new Set(), tokens, fig: 0, code: 0, footnotes: new Map(), listDepth: 0, calloutDepth: 0, embedDepth: 0, section: 0,
     widthMm: bodyWidthMm(tokens, o, o.orientation), orient: o.orientation,
-    cueMm: page.cue, noted: new Set(), fnScope: "mdpdf-fn", embeds: 0, expanding: new Set(), warnings, inTable: false, headerNotes: null, row: 0, tables: 0, eq: 0, ids: new Set(), containerDepth: 0, sectionNums: null, knownIds: collectIds(tree),
+    cueMm: page.cue, inCue: false, noted: new Set(), fnScope: "mdpdf-fn", embeds: 0, expanding: new Set(), warnings, inTable: false, headerNotes: null, row: 0, tables: 0, eq: 0, ids: new Set(), containerDepth: 0, sectionNums: null, knownIds: collectIds(tree),
   };
   collectFootnotes(tree, ctx);
   const titleAnchor = meta.title && meta.titleIsHeading ? `#anchor(${str(anchorFor(inlinePlain(meta.title), ctx))})` : "";
@@ -150,6 +152,17 @@ function withWidth<T>(ctx: Ctx, mm: number, fn: () => T): T {
     return fn();
   } finally {
     ctx.widthMm = saved;
+  }
+}
+
+/** The blocks of a cue or an answer, at the cue column's width. */
+function cueOut(nodes: RootContent[], ctx: Ctx): string {
+  const saved = ctx.inCue;
+  ctx.inCue = true;
+  try {
+    return withWidth(ctx, ctx.cueMm, () => blocksOut(nodes, ctx));
+  } finally {
+    ctx.inCue = saved;
   }
 }
 
@@ -385,13 +398,14 @@ function list(l: List, ctx: Ctx): string {
   const column = tasks ? component.task.box + component.task.gap : l.ordered ? space.numeralColumn : space.bulletColumn;
   const items = l.children.map((it) => listItem(it, column, ctx));
   ctx.listDepth--;
+  const cue = ctx.inCue ? "cue: true, " : "";
   if (tasks) {
     const arr = l.children.map((it, i) => `(done: ${typeof it.checked === "boolean" ? String(it.checked) : "none"}, body: [${items[i]}])`);
-    return `#task-list(depth: ${depth}, (${arr.join(", ")},))`;
+    return `#task-list(depth: ${depth}, ${cue}(${arr.join(", ")},))`;
   }
   const arr = items.map((x) => `[${x}]`).join(", ");
-  if (l.ordered) return `#num-list(depth: ${depth}, start: ${l.start ?? 1}, (${arr},))`;
-  return `#bullet-list(depth: ${depth}, (${arr},))`;
+  if (l.ordered) return `#num-list(depth: ${depth}, start: ${l.start ?? 1}, ${cue}(${arr},))`;
+  return `#bullet-list(depth: ${depth}, ${cue}(${arr},))`;
 }
 
 /** `column` is the width, in mm, of the marker beside the item. */
@@ -762,14 +776,14 @@ function lessonBody(nodes: RootContent[], ctx: Ctx): string {
       const qBody = withWidth(ctx, ctx.widthMm - ctx.tokens.space.numeralColumn, () =>
         q.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).join("\n\n"));
       ctx.calloutDepth++;
-      const answer = withWidth(ctx, ctx.cueMm, () => blocksOut(a.children, ctx));
+      const answer = cueOut(a.children, ctx);
       ctx.calloutDepth--;
       out.push(`#lesson-qa(id: ${++ctx.row}, ${str(r.num!)}, ${str(label)}, [\n${answer}\n])[\n${qBody}\n]`);
       continue;
     }
     const sectionHead = carry?.heading ? headingParts(carry.heading, ctx).body : null;
     const head = r.heading ? headingParts(r.heading, ctx).body : null;
-    const cues = r.cues.map((c) => `[\n${inContainer(ctx, () => withWidth(ctx, ctx.cueMm, () => blocksOut(c, ctx)))}\n]`).join(", ");
+    const cues = r.cues.map((c) => `[\n${inContainer(ctx, () => cueOut(c, ctx))}\n]`).join(", ");
     const body = blocksOut(r.body, ctx);
     const rule = r.level === 2 || firstSection || carry !== null;
     firstSection = false;
@@ -911,10 +925,10 @@ export function inline(input: PhrasingContent[], ctx: Ctx): string {
  * header, narrow cue) may carry over.
  */
 function footnoteBody(def: FootnoteDefinition, ctx: Ctx): string {
-  const saved = { widthMm: ctx.widthMm, listDepth: ctx.listDepth, calloutDepth: ctx.calloutDepth, inTable: ctx.inTable, headerNotes: ctx.headerNotes };
+  const saved = { widthMm: ctx.widthMm, inCue: ctx.inCue, listDepth: ctx.listDepth, calloutDepth: ctx.calloutDepth, inTable: ctx.inTable, headerNotes: ctx.headerNotes };
   // Twice the number column leaves room for three-digit numbers, which widen it.
   const widthMm = textWidthMm(ctx.tokens, ctx.o.pageSize, ctx.orient) - 2 * ctx.tokens.component.footnote.numberColumn;
-  Object.assign(ctx, { widthMm, listDepth: 0, calloutDepth: 0, inTable: false, headerNotes: null });
+  Object.assign(ctx, { widthMm, inCue: false, listDepth: 0, calloutDepth: 0, inTable: false, headerNotes: null });
   const body = inContainer(ctx, () =>
     def.children.map((c) => (c.type === "paragraph" ? inline(c.children, ctx) : block(c, ctx))).filter(Boolean).join("\n\n"));
   Object.assign(ctx, saved);

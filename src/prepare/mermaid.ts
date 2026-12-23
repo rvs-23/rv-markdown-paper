@@ -107,9 +107,9 @@ export interface Drawing { svg: string; pdf?: string }
 
 export type Renderer = (sources: string[], look: MermaidLook) => Promise<Array<Drawing | null>>;
 
-/** Attach titles and SVGs to every Mermaid block. Without a renderer, blocks print as code. */
 /**
- * Draws every Mermaid block and attaches the result. Diagrams inside a
+ * Draws every Mermaid block and attaches its title and drawing. Without a
+ * renderer, blocks print as code. Diagrams inside a
  * `:::landscape` / `:::portrait` run are drawn for that page's column width.
  *
  * Args:

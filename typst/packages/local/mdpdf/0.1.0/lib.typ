@@ -99,8 +99,6 @@
   let push-fill(f) = code-fill.update(a => a + (f,))
   let pop-fill() = code-fill.update(a => a.slice(0, -1))
 
-  // Keep a block whole: reserve its measured height so it moves to the next page
-  // instead of splitting. A block taller than a page splits in place.
   // True on the pages of a `:::landscape` / `:::portrait` run, whose sides are the
   // document's swapped. Page limits read it, so they follow the page they are on.
   let flipped = state("mdpdf-flipped", false)
@@ -110,7 +108,9 @@
   let text-w() = if flipped.get() { th.page.height - 2 * th.page.side } else { th.page.textWidth }
   let body-w() = if not flipped.get() { th.page.bodyWidth } else if th.type == "lesson" { text-w() - th.lesson.cue - th.lesson.gutter } else { text-w() }
   let page-body-now() = page-h() - th.page.top - th.page.side - 1pt
-  // `width`: auto measures at the body column; "text" at the full text width.
+  // Keep a block whole: reserve its measured height so it moves to the next page
+  // instead of splitting. `width`: auto measures at the body column; "text" at the
+  // full text width.
   let keep-whole(above: 0pt, width: auto, it) = context {
     let w = if width == "text" { text-w() } else if width == auto { body-w() } else { width }
     let page-body = page-body-now()
@@ -290,21 +290,27 @@
     let r = (..r, size: r.size * f, leading: r.leading * f)
     on-body-line(r, style(r, it), size: text.size)
   }
-  let list-block(above, items, apart) = block(above: gap(above), below: gap(s.paragraph), stack(spacing: gap(apart), ..items))
+  // `items` are (marker, text) pairs. A left cue is set flush right: there the list
+  // is only as wide as its longest line, so it reaches the edge without leaving its
+  // markers behind on the other side of the column.
+  let list-block(column, items, apart, cue: false) = block(above: gap(s.listAbove), below: gap(s.paragraph), if cue and cue-left {
+    set align(left)
+    grid(columns: (column, auto), row-gutter: gap(apart), ..items.flatten())
+  } else {
+    stack(spacing: gap(apart), ..items.map(it => grid(columns: (column, 1fr), ..it)))
+  })
 
-  let bullet-list(depth: 0, items) = list-block(s.listAbove, items.map(it => grid(
-    columns: (s.bulletColumn, 1fr),
+  let bullet-list(depth: 0, cue: false, items) = list-block(s.bulletColumn, cue: cue, items.map(it => (
     text(fill: if depth == 0 { c.k3 } else { c.k4 }, top-edge: asc * 1em, th.glyphs.bullet),
     it,
   )), s.listItem)
 
-  let num-list(depth: 0, start: 1, items) = list-block(s.listAbove, items.enumerate().map(((i, it)) => grid(
-    columns: (s.numeralColumn, 1fr),
+  let num-list(depth: 0, start: 1, cue: false, items) = list-block(s.numeralColumn, cue: cue, items.enumerate().map(((i, it)) => (
     marker(t.listNumeral, if depth == 0 { str(start + i) } else { numbering("a", start + i) }),
     it,
   )), s.listItem)
 
-  let task-list(depth: 0, items) = list-block(s.listAbove, items.map(it => {
+  let task-list(depth: 0, cue: false, items) = list-block(k.taskBox + k.taskGap, cue: cue, items.map(it => {
     let sq = if it.done == true {
       let p = k.taskTickPath.map(((x, y)) => (x * k.taskBox, y * k.taskBox))
       box(width: k.taskBox, height: k.taskBox, fill: c.k0, place(curve(
@@ -321,11 +327,7 @@
     } else {
       text(top-edge: asc * body.size, box(baseline: k.taskLift * k.taskBox - desc * body.size + k.taskDrop, sq))
     }
-    grid(
-      columns: (k.taskBox + k.taskGap, 1fr),
-      mark,
-      if it.done == true { text(fill: c.k3, it.body) } else { it.body },
-    )
+    (mark, if it.done == true { text(fill: c.k3, it.body) } else { it.body })
   }), k.taskApart)
 
   // Captions, cues, answers and the summary set inline code without a background.
@@ -499,9 +501,6 @@
     }
   }
 
-  // Column widths follow a browser's auto table layout: each column gets at least
-  // its longest word (min) and grows toward its one-line width (max). `mins` and
-  // `maxs` are in pt at normal size; narrow tables scale them down.
   // A table too wide or too tall to read, as one card per row: a bold line naming
   // the row (its first cell, and the second too when the first is a short number),
   // then each remaining header beside its cell. Empty cells are left out.
@@ -528,6 +527,9 @@
   // Sizes a table for a width: its text size (`fit`), column widths, whether even
   // the floor size can't fit its longest words (`floored`), and which body rows
   // would be taller than `tableCardRow` of a page body `page-h` tall. Needs context.
+  // Column widths follow a browser's auto table layout: each column gets at least
+  // its longest word (min) and grows toward its one-line width (max). `mins` and
+  // `maxs` are in pt at normal size; narrow tables scale them down.
   let table-plan(aligns, mins, maxs, rows, words, lines, width, page-h) = {
     let n = aligns.len()
     let narrow = n >= k.tableNarrowFrom
@@ -724,17 +726,15 @@
     vstack(para(t.label, style((..t.label, fill: c.k3), label)), (gap(k.embedLabelGap, a: t.label), it)),
   )
 
-  // A `:::margin` note outside the lesson layout: set as a quiet aside.
   // A sign-off: closing lines in body text, the name below in the serif italic.
   let signature(closing, name) = block(above: gap(s.signatureAbove), below: 0pt, breakable: false, vstack(
     if closing.len() > 0 { para(body, closing.join(linebreak())) },
     (if closing.len() > 0 { gap(s.signatureGap, a: body, b: t.signature) } else { 0pt }, para(t.signature, name)),
   ))
 
+  // A `:::margin` note outside the lesson layout: set as a quiet aside.
   let margin-note(it) = block(above: gap(s.block, b: t.cue), below: gap(s.block, a: t.cue), para(t.cue, it))
 
-  // Greedy breaking in the narrow cue: Typst's optimized breaking evens the rag by
-  // leaving one short word on a first line ("Adding / counters is…").
   // Cue lines break first-fit, as the design's browser mock does. Typst's default
   // evens out a whole paragraph instead, which in a 40 mm column pulls words onto
   // later lines and leaves the cue looking unlike the design.

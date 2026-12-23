@@ -71,7 +71,6 @@ function takeTitle(tree: Root): PhrasingContent[] | null {
   return h.children;
 }
 
-/** The diagram palette and fonts for this document's paper, accent, font set and page size. */
 /** Mermaid's colours, fonts and sizes from the tokens, for a column on a page of `orient`. */
 export function mermaidLook(tokens: Tokens, o: ResolvedOptions, orient: ResolvedOptions["orientation"] = o.orientation): MermaidLook {
   const paper = tokens.paper[o.paperBg];
